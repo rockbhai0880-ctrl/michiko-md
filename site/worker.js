@@ -296,7 +296,10 @@ async function agentSync(request, env) {
     );
   }
 
-  return json({ ok: true, commands });
+  // When the last bot snapshot arrived. The supervisor uses it as a watchdog:
+  // a bot that is alive but silent is hung, and only a new process fixes it.
+  const seen = await env.DB.prepare('SELECT updated_at FROM panel_status WHERE id = 1').first();
+  return json({ ok: true, commands, botSeenAt: seen ? Number(seen.updated_at) || 0 : 0 });
 }
 
 async function handleApi(request, env, url) {

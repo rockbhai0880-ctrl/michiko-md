@@ -27,6 +27,10 @@ const BACKOFF_START_MS = 3000;
 const BACKOFF_MAX_MS = 60000;
 const HEALTHY_MS = 60000;
 const KILL_GRACE_MS = 8000;
+// The bot's own agent pushes a snapshot every few seconds (and a heartbeat
+// every 60 s). If the process stays alive but stops reporting for this long, it
+// is hung — a plain exit-only restart would never notice it.
+const REPORT_TIMEOUT_MS = 150000;
 
 function panelUrl() {
   const raw = String(process.env.PANEL_URL || '').trim();
@@ -52,6 +56,9 @@ let backoff = BACKOFF_START_MS;
 let restartTimer = null;
 let stopping = false;
 let linkBroken = false;
+let botReportedAt = 0; // last time the panel received a bot snapshot
+let panelAnsweredAt = 0; // last successful sync (never judge a hang blind)
+let hungRestarts = 0;
 
 function clearRestartTimer() {
   if (restartTimer) clearTimeout(restartTimer);
@@ -127,6 +134,33 @@ function stopBot(reason) {
   return true;
 }
 
+/**
+ * Restart a bot that is alive but stopped reporting. It emits a snapshot every
+ * few seconds, so silence means the socket or the event loop is stuck and only
+ * a new process fixes it. Deliberate stops have no child, so they are safe.
+ */
+function watchdog() {
+  if (!child || !autostart || stopping) return;
+  // If the panel itself has been unreachable, we have no evidence of a hang.
+  if (!panelAnsweredAt || Date.now() - panelAnsweredAt > SYNC_MS * 3) return;
+  // Counting from the spawn too gives a freshly started bot a full grace
+  // period before it can be judged silent.
+  const lastSign = Math.max(botReportedAt, spawnedAt);
+  if (Date.now() - lastSign < REPORT_TIMEOUT_MS) return;
+
+  hungRestarts += 1;
+  log(
+    `bot has not reported for ${Math.round((Date.now() - lastSign) / 1000)}s — restarting the hung process (watchdog #${hungRestarts})`
+  );
+  const proc = child;
+  // SIGKILL on purpose: a hung process may not run its SIGTERM handler.
+  try {
+    proc.kill('SIGKILL');
+  } catch {
+    /* already gone */
+  }
+}
+
 function hardRestart(reason) {
   autostart = true;
   if (!child) {
@@ -188,6 +222,8 @@ async function sync() {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const result = await response.json();
+    panelAnsweredAt = Date.now();
+    if (Number.isFinite(result.botSeenAt)) botReportedAt = result.botSeenAt;
 
     if (linkBroken) {
       linkBroken = false;
@@ -201,6 +237,7 @@ async function sync() {
         log(`panel command ${command.type} failed: ${error.message}`);
       }
     }
+    watchdog();
   } catch (error) {
     if (!linkBroken) {
       linkBroken = true;

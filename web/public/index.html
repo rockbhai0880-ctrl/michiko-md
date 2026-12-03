@@ -733,7 +733,7 @@
           : agentOffline
             ? (supervisorOnline
               ? (snapshot.botRunning
-                ? 'The bot process is running but has not reported yet — it appears here in a few seconds.'
+                ? 'The bot process is running but has not reported yet. It appears here in a few seconds — and if it stays silent the watchdog restarts it within a couple of minutes.'
                 : `The bot process is not running — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. Tap “Start bot” and it comes back in a few seconds.`)
               : `The host agent is not reporting either, so the panel cannot restart the bot by itself — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. On the host run: sudo systemctl start msix`)
             : snapshot.lastConnectedAt
