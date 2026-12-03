@@ -59,6 +59,7 @@ let linkBroken = false;
 let botReportedAt = 0; // last time the panel received a bot snapshot
 let panelAnsweredAt = 0; // last successful sync (never judge a hang blind)
 let hungRestarts = 0;
+let syncBusy = false;
 
 function clearRestartTimer() {
   if (restartTimer) clearTimeout(restartTimer);
@@ -202,7 +203,8 @@ async function runCommand(command) {
 }
 
 async function sync() {
-  if (!url) return;
+  if (!url || syncBusy) return;
+  syncBusy = true;
   try {
     const response = await fetch(`${url}/api/agent/sync`, {
       method: 'POST',
@@ -243,6 +245,8 @@ async function sync() {
       linkBroken = true;
       log(`panel unreachable: ${error.message}`);
     }
+  } finally {
+    syncBusy = false;
   }
 }
 
