@@ -1,0 +1,11 @@
+[Unit]
+Description=Msix MD keepalive timer
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=msix-keepalive.service
+
+[Install]
+WantedBy=timers.target

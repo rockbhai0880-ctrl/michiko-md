@@ -1,0 +1,8 @@
+[Unit]
+Description=Msix MD keepalive ping
+After=network-online.target msix.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/opt/msix/.env
+ExecStart=/bin/bash /opt/msix/deploy/keepalive.sh

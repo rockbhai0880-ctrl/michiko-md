@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="https://files.catbox.moe/r47367.png" alt="Michiko MD Banner" width="100%" style="border-radius:12px" />
+<img src="https://files.catbox.moe/r47367.png" alt="Msix MD Banner" width="100%" style="border-radius:12px" />
 
 <br/>
 <br/>
 
-<img src="https://img.shields.io/badge/Michiko%20MD-v3.0.0-blueviolet?style=for-the-badge&logo=whatsapp&logoColor=white" />
+<img src="https://img.shields.io/badge/Msix%20MD-v3.0.0-blueviolet?style=for-the-badge&logo=whatsapp&logoColor=white" />
 <img src="https://img.shields.io/badge/Node.js-18%2B-green?style=for-the-badge&logo=node.js&logoColor=white" />
 <img src="https://img.shields.io/badge/Baileys-Powered-blue?style=for-the-badge" />
 <img src="https://img.shields.io/badge/Built%20by-Mr%20Shefzy-orange?style=for-the-badge" />
@@ -14,7 +14,7 @@
 <br/>
 <br/>
 
-# ⚡ Michiko MD v3.0.0
+# ⚡ Msix MD v3.0.0
 
 **A powerful, multi-session WhatsApp bot built with Node.js and Baileys.**
 Group management · Economy · Media tools · AI chatbot · Sticker maker · Anti-abuse & more.
@@ -29,15 +29,15 @@ Group management · Economy · Media tools · AI chatbot · Sticker maker · Ant
 
 ## ⚠️ IMPORTANT DISCLAIMER
 
-> **Michiko MD is NOT created, affiliated with, or endorsed by Meta Platforms, Inc. or WhatsApp LLC.**
+> **Msix MD is NOT created, affiliated with, or endorsed by Meta Platforms, Inc. or WhatsApp LLC.**
 >
-> This bot is an independent  project that operates using the WhatsApp Web API via the Baileys library. By using Michiko MD, you agree to the following:
+> This bot is an independent  project that operates using the WhatsApp Web API via the Baileys library. By using Msix MD, you agree to the following:
 >
 > - ❗ Use this bot **at your own risk**. Your WhatsApp account may be **temporarily or permanently banned** by WhatsApp for using unofficial third-party bots.
 > - ❗ **ShefzyTech and Mr Shefzy will NOT be held responsible** for any damage, account suspension, data loss, or any other consequences resulting from the use of this bot.
 > - ❗ Do NOT use this bot for **spamming, harassment, illegal activities**, or any violation of WhatsApp's Terms of Service.
 > - ❗ This project is intended for **educational and personal use only**.
-> - ❗ By deploying or using Michiko MD, you take **full responsibility** for all actions performed through your instance.
+> - ❗ By deploying or using Msix MD, you take **full responsibility** for all actions performed through your instance.
 
 ---
 
@@ -76,7 +76,7 @@ Group management · Economy · Media tools · AI chatbot · Sticker maker · Ant
 
 ## 🚀 Deployment Options
 
-There are **4 ways** to use Michiko MD. Choose the one that suits you best:
+There are **4 ways** to use Msix MD. Choose the one that suits you best:
 
 ---
 
@@ -358,8 +358,26 @@ You are free to use, modify and distribute this project. However:
 
 © 2026 **ShefzyTech** — All rights reserved
 
-⚡ **Michiko MD v3.0.0** · Built by **Mr Shefzy**
+⚡ **Msix MD v3.0.0** · Built by **Mr Shefzy**
 
 *This project is not affiliated with Meta or WhatsApp LLC.*
 
 </div>
+
+## Permanent control panel (Freebuff Sites)
+
+A quick tunnel dies whenever `cloudflared` restarts, which takes the panel with
+it. The same panel also runs permanently on Freebuff Sites, with its state in D1:
+
+* Panel: https://msixmd.freebuff.site (password: `PANEL_PASSWORD`)
+* Code: `site/worker.js` (the Worker) and `site/manifest.json` (the deployment)
+* The bot links itself to it from `.env`:
+
+```bash
+PANEL_URL=https://msixmd.freebuff.site
+```
+
+`web/agent.js` then pushes the bot's status there every few seconds and runs the
+commands you queue on the site (pair, unlink, reconnect, restart, test send).
+Without `PANEL_URL` it does nothing. The local panel on `PANEL_PORT` keeps
+working exactly as before, so you can use either one.

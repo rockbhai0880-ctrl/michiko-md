@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0612" />
+    <title>Msix MD — Control Panel</title>
+    <style>
+      :root {
+        --purple: #8b5cf6;
+        --purple-2: #7c3aed;
+        --purple-3: #a78bfa;
+        --ink: #f5f3ff;
+        --muted: #a9a3bd;
+        --dim: #7d778f;
+        --card: rgba(22, 16, 32, 0.66);
+        --line: rgba(255, 255, 255, 0.09);
+        --good: #4ade80;
+        --bad: #f87171;
+        --warn: #fbbf24;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        background: #07040c;
+        color: var(--ink);
+        font: 15px/1.55 "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+        padding-bottom: 90px;
+        overflow-x: hidden;
+      }
+      .bg {
+        position: fixed; inset: 0; z-index: -2;
+        background: #0a0612 url("/bg.jpg") center 18% / cover no-repeat;
+      }
+      .bg::after {
+        content: ""; position: absolute; inset: 0;
+        background:
+          radial-gradient(130% 62% at 50% 6%, rgba(12, 6, 22, 0.05), rgba(7, 4, 12, 0.82) 66%),
+          linear-gradient(180deg, rgba(9, 5, 16, 0.3) 0%, rgba(9, 5, 16, 0.72) 42%, #07040c 96%);
+      }
+      .shell { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+      /* ── Hero ─────────────────────────────────────────────────────────── */
+      .hero {
+        text-align: center;
+        font-size: clamp(30px, 9vw, 44px);
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        padding: 26px 0 18px;
+        color: rgba(255, 255, 255, 0.92);
+        text-shadow: 0 4px 30px rgba(0, 0, 0, 0.65);
+      }
+
+      /* ── Top bar ──────────────────────────────────────────────────────── */
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 8px 0 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand-icon {
+        width: 46px; height: 46px; border-radius: 14px; flex: none;
+        display: grid; place-items: center;
+        background: linear-gradient(160deg, #8b5cf6, #6d28d9);
+        box-shadow: 0 8px 22px rgba(124, 58, 237, 0.45);
+      }
+      .brand-icon svg { width: 22px; height: 22px; fill: #fff; }
+      .brand-name { font-size: 19px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; }
+      .brand-sub { font-size: 12.5px; color: var(--muted); }
+      .admin-btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 9px 16px; border-radius: 999px; cursor: pointer;
+        font: inherit; font-size: 13.5px; font-weight: 600;
+        color: #a78bfa; background: rgba(76, 44, 138, 0.22);
+        border: 1px solid rgba(139, 92, 246, 0.55);
+      }
+      .admin-btn svg { width: 14px; height: 14px; fill: currentColor; }
+      .admin-btn.on { color: #c4b5fd; border-color: #8b5cf6; background: rgba(124, 58, 237, 0.3); }
+
+      /* ── Cards ────────────────────────────────────────────────────────── */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 18px;
+        margin-bottom: 14px;
+        backdrop-filter: blur(18px) saturate(120%);
+        -webkit-backdrop-filter: blur(18px) saturate(120%);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      }
+      .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+      .card-icon {
+        width: 42px; height: 42px; border-radius: 13px; flex: none;
+        display: grid; place-items: center;
+        background: rgba(109, 40, 217, 0.28);
+        border: 1px solid rgba(139, 92, 246, 0.35);
+      }
+      .card-icon svg { width: 20px; height: 20px; fill: #a78bfa; }
+      .card-title { font-size: 17px; font-weight: 700; line-height: 1.25; }
+      .card-sub { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+      /* ── Live stats ───────────────────────────────────────────────────── */
+      .section-label {
+        font-size: 12px; font-weight: 700; letter-spacing: 0.16em;
+        color: rgba(232, 226, 255, 0.55); margin: 4px 0 10px;
+      }
+      .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat {
+        background: rgba(20, 14, 30, 0.55);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 16px;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+      .stat-icon {
+        width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+        background: rgba(124, 58, 237, 0.22);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        margin-bottom: 10px;
+      }
+      .stat-icon svg { width: 16px; height: 16px; fill: #a78bfa; }
+      .stat-value { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+      .stat-value small { font-size: 15px; font-weight: 600; }
+      .stat-label { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+      /* ── Banner ───────────────────────────────────────────────────────── */
+      .banner {
+        font-size: 13.5px; color: var(--muted);
+        background: rgba(18, 12, 28, 0.6);
+        border: 1px solid var(--line); border-radius: 16px;
+        padding: 14px 16px; margin: 12px 0 16px;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+      .banner b { color: var(--ink); }
+
+      /* ── Form bits ────────────────────────────────────────────────────── */
+      .field { margin-top: 14px; }
+      .select-wrap { position: relative; }
+      select, input {
+        width: 100%; font: inherit; color: var(--ink);
+        background: rgba(16, 11, 24, 0.85);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 15px 16px;
+        outline: none;
+        appearance: none;
+      }
+      select:focus, input:focus { border-color: rgba(139, 92, 246, 0.8); }
+      .select-wrap::after {
+        content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+        border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+        transform: translateY(-70%) rotate(45deg); pointer-events: none;
+      }
+      .phone-row { display: flex; gap: 10px; margin-top: 10px; }
+      .dial {
+        flex: none; min-width: 86px; display: grid; place-items: center;
+        font-weight: 600; color: var(--muted);
+        background: rgba(16, 11, 24, 0.85);
+        border: 1px solid var(--line); border-radius: 14px; padding: 15px 12px;
+      }
+      .phone-row input { flex: 1; }
+      .btn {
+        width: 100%; font: inherit; font-weight: 700; font-size: 15.5px;
+        padding: 16px; margin-top: 16px; cursor: pointer; border: 0; border-radius: 14px;
+        color: #fff; background: linear-gradient(180deg, #8b5cf6, #7c3aed);
+        box-shadow: 0 12px 26px rgba(124, 58, 237, 0.35);
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+      .btn.ghost {
+        background: rgba(255, 255, 255, 0.05); color: var(--ink);
+        border: 1px solid var(--line); box-shadow: none;
+        width: auto; padding: 10px 18px; font-size: 13.5px; margin-top: 0;
+      }
+      .btn.link-danger {
+        background: none; border: 0; box-shadow: none; color: #fca5a5;
+        width: auto; padding: 0; margin: 0; font-size: 13px; text-decoration: underline;
+      }
+      .hint { font-size: 12.5px; color: var(--dim); margin: 12px 0 0; line-height: 1.5; }
+      .hint code {
+        background: rgba(255, 255, 255, 0.07); padding: 1px 5px; border-radius: 5px;
+        font-size: 12px; color: #c4b5fd;
+      }
+      .err { color: #fca5a5; font-size: 13px; min-height: 17px; margin-top: 8px; }
+      .ok { color: #86efac; font-size: 13px; min-height: 17px; margin-top: 8px; }
+
+      /* ── QR / pair code ───────────────────────────────────────────────── */
+      .reveal { margin-top: 14px; }
+      .qrbox { text-align: center; }
+      .qrbox img {
+        width: 210px; height: 210px; background: #fff; padding: 8px; border-radius: 14px;
+        image-rendering: pixelated;
+      }
+      .code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 27px; letter-spacing: 0.24em; text-align: center;
+        background: rgba(16, 11, 24, 0.85); border: 1px dashed rgba(139, 92, 246, 0.6);
+        border-radius: 14px; padding: 14px;
+      }
+
+      /* ── Session ──────────────────────────────────────────────────────── */
+      .session-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .session-head h2 { font-size: 19px; margin: 0 0 2px; }
+      .session-head p { font-size: 13px; color: var(--muted); margin: 0; }
+      .empty {
+        margin-top: 12px; text-align: center; padding: 34px 18px;
+        border: 1px dashed rgba(255, 255, 255, 0.14); border-radius: 18px;
+        background: rgba(14, 9, 22, 0.4);
+      }
+      .empty svg { width: 34px; height: 34px; fill: #57506b; margin-bottom: 12px; }
+      .empty h3 { font-size: 15.5px; margin: 0 0 4px; }
+      .empty p { font-size: 13px; color: var(--muted); margin: 0; }
+      .session-card {
+        margin-top: 12px; padding: 16px; border-radius: 16px;
+        border: 1px solid rgba(74, 222, 128, 0.35);
+        background: rgba(10, 32, 20, 0.42);
+      }
+      .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; padding: 4px 0; }
+      .kv span:first-child { color: var(--muted); }
+      .kv span:last-child { text-align: right; word-break: break-all; }
+
+      /* ── Logs ─────────────────────────────────────────────────────────── */
+      .logs {
+        height: 150px; overflow-y: auto; margin-top: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px; line-height: 1.7;
+      }
+      .log-line { white-space: pre-wrap; word-break: break-word; color: #b7b1c7; }
+      .log-line .t { color: #5c566d; margin-right: 7px; }
+      .log-line.success { color: #86efac; }
+      .log-line.error { color: #fca5a5; }
+      .log-line.warning { color: #fcd34d; }
+
+      /* ── Reveal / copy helpers ─────────────────────────────────────── */
+      .pass-row { position: relative; }
+      .pass-row input { padding-right: 56px; }
+      .eye {
+        position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+        width: 38px; height: 38px; display: grid; place-items: center;
+        border: 0; border-radius: 11px; cursor: pointer;
+        background: rgba(255, 255, 255, 0.06); color: var(--muted);
+      }
+      .eye svg { width: 18px; height: 18px; fill: currentColor; }
+      .code-row { display: flex; gap: 8px; align-items: stretch; }
+      .code-row .code { flex: 1; min-width: 0; }
+      .copy-btn {
+        flex: none; width: 50px; display: grid; place-items: center; cursor: pointer;
+        color: #c4b5fd; background: rgba(124, 58, 237, 0.18);
+        border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 14px;
+      }
+      .copy-btn svg { width: 18px; height: 18px; fill: currentColor; }
+      .copy-btn.done { color: #86efac; border-color: rgba(74, 222, 128, 0.6); }
+
+      footer {
+        text-align: center; font-size: 12.5px; color: var(--dim);
+        padding: 14px 0 8px;
+      }
+      footer b { color: #c4b5fd; font-weight: 600; }
+      .hidden { display: none !important; }
+
+      /* ── Floating buttons ─────────────────────────────────────────────── */
+      .fab {
+        position: fixed; z-index: 40; display: inline-flex; align-items: center; gap: 8px;
+        border: 0; font: inherit; font-weight: 700; cursor: pointer;
+        border-radius: 999px; padding: 13px 18px;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      }
+      .ai-fab {
+        right: 18px; bottom: 18px;
+        color: #fff; font-size: 14px;
+        background: linear-gradient(140deg, #a855f7, #6d28d9);
+        border: 1px solid rgba(196, 181, 253, 0.45);
+      }
+      .ai-fab svg { width: 17px; height: 17px; fill: #fff; }
+      .bugs-fab {
+        left: 18px; bottom: 20px; font-size: 13px;
+        color: #fff; background: #ef4444;
+        padding: 11px 15px;
+      }
+      .bugs-fab svg { width: 15px; height: 15px; fill: #fff; }
+
+      /* ── AI sheet ─────────────────────────────────────────────────────── */
+      .sheet {
+        position: fixed; z-index: 60; left: 0; right: 0; bottom: 0;
+        max-width: 560px; margin: 0 auto;
+        background: #100b1a;
+        border-top: 1px solid rgba(139, 92, 246, 0.45);
+        border-radius: 22px 22px 0 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+        box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.7);
+        max-height: 84vh; display: flex; flex-direction: column;
+        animation: rise 0.22s ease-out;
+      }
+      @keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+      .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .sheet-head .dot-live {
+        width: 8px; height: 8px; border-radius: 50%; background: var(--purple-3);
+        box-shadow: 0 0 10px var(--purple);
+      }
+      .sheet-head h3 { font-size: 16px; margin: 0; flex: 1; }
+      .sheet-head p { font-size: 12px; color: var(--muted); margin: 1px 0 0; }
+      .close-x {
+        background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: var(--muted);
+        width: 32px; height: 32px; border-radius: 10px; font-size: 18px; cursor: pointer; line-height: 1;
+      }
+      .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+      .chips::-webkit-scrollbar { display: none; }
+      .chip {
+        flex: none; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+        padding: 7px 12px; border-radius: 999px; color: #cbbcfd;
+        background: rgba(124, 58, 237, 0.16);
+        border: 1px solid rgba(139, 92, 246, 0.4);
+      }
+      .chat { flex: 1; overflow-y: auto; padding: 4px 2px 8px; min-height: 120px; }
+      .msg { max-width: 88%; margin: 8px 0; padding: 11px 13px; border-radius: 14px; font-size: 13.5px; white-space: pre-wrap; }
+      .msg.bot { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+      .msg.me { margin-left: auto; background: linear-gradient(160deg, #7c3aed, #6d28d9); border-bottom-right-radius: 6px; color: #fff; }
+      .msg.typing { color: var(--muted); font-style: italic; }
+      .ask-row { display: flex; gap: 8px; margin-top: 8px; }
+      .ask-row input { padding: 13px 14px; border-radius: 12px; }
+      .ask-row button {
+        flex: none; width: 48px; border: 0; border-radius: 12px; cursor: pointer;
+        background: linear-gradient(180deg, #8b5cf6, #7c3aed); color: #fff; font-weight: 700;
+      }
+      .ask-row button:disabled { opacity: 0.5; }
+
+      /* ── Admin modal ──────────────────────────────────────────────────── */
+      .modal {
+        position: fixed; inset: 0; z-index: 80;
+        display: grid; place-items: center; padding: 22px;
+        background: rgba(6, 3, 12, 0.72);
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+      }
+      .modal-card {
+        width: 100%; max-width: 400px; text-align: center;
+        background: #120d1e; border: 1px solid rgba(139, 92, 246, 0.32);
+        border-radius: 22px; padding: 26px 22px;
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
+      }
+      .shield {
+        width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 16px;
+        display: grid; place-items: center; background: linear-gradient(160deg, #8b5cf6, #6d28d9);
+      }
+      .shield svg { width: 25px; height: 25px; fill: #fff; }
+      .modal-card h2 { font-size: 21px; margin: 0 0 6px; }
+      .modal-card p { font-size: 13.5px; color: var(--muted); margin: 0 0 18px; }
+      .modal-card input { text-align: center; padding: 16px; }
+      .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+      .modal-actions .btn { margin-top: 0; }
+      .modal-actions .btn.ghost { width: 45%; }
+      .modal-actions .btn:not(.ghost) { width: 55%; }
+    </style>
+  </head>
+  <body>
+    <div class="bg"></div>
+
+    <main class="shell">
+      <div class="hero">WELCOME</div>
+
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.2h6.1L10 22l9-11.6h-6.2z" /></svg>
+          </div>
+          <div>
+            <div class="brand-name">Msix MD</div>
+            <div class="brand-sub">Control Panel</div>
+          </div>
+        </div>
+        <button class="admin-btn" id="admin-btn">
+          <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z" /></svg>
+          <span id="admin-label">Admin</span>
+        </button>
+      </div>
+
+      <div class="section-label">LIVE STATS</div>
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M17 2H7a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3zm-5 18a1.2 1.2 0 1 1 0-2.4A1.2 1.2 0 0 1 12 20zm5-4H7V5h10z" /></svg></div>
+          <div class="stat-value" id="stat-sessions">—</div>
+          <div class="stat-label">Total Sessions</div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 9h3v10H4zm6.5-4h3v14h-3zM17 12h3v7h-3z" /></svg></div>
+          <div class="stat-value" id="stat-online">—</div>
+          <div class="stat-label">Online Now</div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 13h-2v-2h2zm0-4h-2V7h2z" /></svg></div>
+          <div class="stat-value" id="stat-uptime">—</div>
+          <div class="stat-label">Uptime</div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M12 3c-4.4 0-8 3.4-8 7.5 0 2.4 1.2 4.5 3.1 5.9V21l2.6-1.6c.7.2 1.5.3 2.3.3 4.4 0 8-3.4 8-7.5S16.4 3 12 3z" /></svg></div>
+          <div class="stat-value" id="stat-memory">—</div>
+          <div class="stat-label">Memory Used</div>
+        </div>
+      </div>
+
+      <div class="banner" id="banner">
+        <b id="banner-title">Connecting…</b> <span id="banner-text">Fetching the current status of your bot.</span>
+      </div>
+
+      <!-- Pair your number -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M3.9 12a4.1 4.1 0 0 1 4.1-4.1h4V6H8a6 6 0 0 0 0 12h4v-1.9H8A4.1 4.1 0 0 1 3.9 12zM16 6h-4v1.9h4a4.1 4.1 0 0 1 0 8.2h-4V18h4a6 6 0 0 0 0-12zm-9 5h10v2H7z" /></svg></div>
+          <div>
+            <div class="card-title">Pair Your Number</div>
+            <div class="card-sub">Choose your country, then enter your WhatsApp number</div>
+          </div>
+        </div>
+
+        <div class="select-wrap">
+          <select id="country"></select>
+        </div>
+        <div class="phone-row">
+          <div class="dial" id="dial">+234</div>
+          <input id="phone" inputmode="numeric" autocomplete="tel" placeholder="9028711461" />
+        </div>
+        <button class="btn" id="pair-btn">Get Pairing Code</button>
+        <div class="err" id="pair-err"></div>
+        <p class="hint">
+          Pick your country from the list, then type only your local number, no leading zero.
+          Example: <code id="phone-example">9028711461</code>
+        </p>
+
+        <div class="reveal hidden" id="pair-code-box">
+          <div class="code-row">
+            <div class="code" id="pair-code">------</div>
+            <button class="copy-btn" type="button" id="copy-code" aria-label="Copy pairing code" title="Copy code">
+              <svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg>
+            </button>
+          </div>
+          <p class="hint">On <span id="pair-phone">your phone</span>: WhatsApp → Linked devices → Link with phone number → enter this code.</p>
+        </div>
+
+        <div class="reveal hidden" id="qr-box">
+          <div class="qrbox">
+            <img id="qr-img" alt="WhatsApp QR code" />
+            <p class="hint">Or scan this: WhatsApp → Linked devices → Link a device.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Manage my session -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 4.9 14.3l5 5 1.4-1.4-5-5A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z" /></svg></div>
+          <div>
+            <div class="card-title">Manage My Session</div>
+            <div class="card-sub">Lost track of your pairing after some time away? Check or remove it by number, anytime.</div>
+          </div>
+        </div>
+        <input id="check-phone" inputmode="numeric" placeholder="Full number with country code, e.g. 2349028711461" />
+        <button class="btn" id="check-btn">Check Status</button>
+        <div class="ok" id="check-msg"></div>
+        <div class="err" id="check-err"></div>
+        <button class="btn link-danger hidden" id="unlink-btn" style="margin-top:12px">Unlink this device</button>
+      </section>
+
+      <!-- Your session -->
+      <div class="card">
+        <div class="session-head">
+          <div>
+            <h2>Your Session</h2>
+            <p id="session-sub">Pair your number above to see your session here.</p>
+          </div>
+          <button class="btn ghost" id="refresh-btn">↻ Refresh</button>
+        </div>
+
+        <div class="empty" id="session-empty">
+          <svg viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4.6 7H4v10h16V7h-.6L12 12.2z" /></svg>
+          <h3>No session yet</h3>
+          <p>Pair your number above to get started</p>
+        </div>
+
+        <div class="session-card hidden" id="session-live">
+          <div class="kv"><span>Account</span><span id="s-me">—</span></div>
+          <div class="kv"><span>State</span><span id="s-state">—</span></div>
+          <div class="kv"><span>Online since</span><span id="s-online-since">—</span></div>
+          <div class="kv"><span>Owner</span><span id="s-owner">—</span></div>
+          <div class="kv"><span>Prefix</span><span id="s-prefix">.</span></div>
+          <div class="kv"><span>Host</span><span id="s-host">—</span></div>
+          <div class="kv"><span>Last error</span><span id="s-error">—</span></div>
+          <div class="kv"><span>Last connected</span><span id="s-last">—</span></div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn" id="start-bot-btn">Start bot</button>
+          <button class="btn ghost" id="stop-bot-btn">Stop bot</button>
+          <button class="btn ghost" id="new-qr-btn">New QR</button>
+          <button class="btn ghost" id="restart-btn">Restart bot</button>
+        </div>
+        <div class="hint" id="supervisor-line">Host agent: checking…</div>
+        <div class="err" id="control-err"></div>
+      </div>
+
+      <!-- Live activity -->
+      <section class="card">
+        <div class="card-head" style="margin-bottom:6px">
+          <div class="card-icon" style="width:34px;height:34px;border-radius:11px"><svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 5h10v2H4zm0 5h16v2H4zm0 5h10v2H4z" /></svg></div>
+          <div class="card-title" style="font-size:15px">Live Activity</div>
+        </div>
+        <div class="logs" id="logs"></div>
+      </section>
+
+      <footer>⚡ Powered by <b>Msix</b></footer>
+    </main>
+
+    <!-- Floating actions -->
+    <button class="fab bugs-fab" id="bugs-btn">
+      <svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v1.2A6 6 0 0 0 6 12v6a6 6 0 0 0 12 0v-6a6 6 0 0 0-2-4.8V6a4 4 0 0 0-4-4zm-2 4a2 2 0 1 1 4 0v.2H10V6zm7.5 8H19v2h-1.5zm-11 0v2H5v-2zM8 16h8a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2z"/></svg>
+      Report Bugs
+    </button>
+    <button class="fab ai-fab" id="ai-btn">
+      <svg viewBox="0 0 24 24"><path d="M12 2l1.9 5.6L19.5 9l-5.6 1.9L12 16.5l-1.9-5.6L4.5 9l5.6-1.4zM18.5 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>
+      Ask Msix AI
+    </button>
+
+    <!-- AI assistant -->
+    <section class="sheet hidden" id="ai-sheet" aria-live="polite">
+      <div class="sheet-head">
+        <span class="dot-live"></span>
+        <div style="flex:1">
+          <h3>Msix AI</h3>
+          <p>Ask how to control your bot from this panel</p>
+        </div>
+        <button class="close-x" id="ai-close" aria-label="Close assistant">×</button>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip">How do I pair my number?</button>
+        <button class="chip">How do I restart the bot?</button>
+        <button class="chip">How do I unlink a device?</button>
+        <button class="chip">Where is the prefix?</button>
+        <button class="chip">The bot went offline</button>
+        <button class="chip">Why is there no QR?</button>
+      </div>
+      <div class="chat" id="chat"></div>
+      <form class="ask-row" id="ask-form">
+        <input id="ask-input" placeholder="Type a question…" autocomplete="off" />
+        <button id="ask-send" type="submit" aria-label="Send">→</button>
+      </form>
+    </section>
+
+    <!-- Admin login -->
+    <div class="modal hidden" id="admin-modal">
+      <div class="modal-card">
+        <div class="shield">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 14-3.5-3.5 1.4-1.4L11 13.2l4.1-4.1 1.4 1.4L11 16z"/></svg>
+        </div>
+        <h2>Admin Access</h2>
+        <p>Enter your admin password to unlock full panel controls.</p>
+        <form id="login-form">
+          <div class="pass-row">
+            <input id="password" type="password" placeholder="Enter admin password" autocomplete="current-password" required />
+            <button class="eye" type="button" id="eye-btn" aria-label="Show password" title="Show password">
+              <svg id="eye-icon" viewBox="0 0 24 24"><path d="M12 5C7 5 3 9.5 2 12c1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+            </button>
+          </div>
+          <div class="err" id="login-err" style="text-align:left"></div>
+          <div class="modal-actions">
+            <button class="btn ghost" type="button" id="login-cancel">Cancel</button>
+            <button class="btn" type="submit" id="login-btn">Login</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const COUNTRIES = [
+        ['Nigeria', 'NG', '234'],
+        ['Ghana', 'GH', '233'],
+        ['Kenya', 'KE', '254'],
+        ['South Africa', 'ZA', '27'],
+        ['Tanzania', 'TZ', '255'],
+        ['Uganda', 'UG', '256'],
+        ['Cameroon', 'CM', '237'],
+        ['Ivory Coast', 'CI', '225'],
+        ['Senegal', 'SN', '221'],
+        ['Egypt', 'EG', '20'],
+        ['Morocco', 'MA', '212'],
+        ['United Kingdom', 'GB', '44'],
+        ['United States', 'US', '1'],
+        ['Canada', 'CA', '1'],
+        ['India', 'IN', '91'],
+        ['Pakistan', 'PK', '92'],
+        ['Indonesia', 'ID', '62'],
+        ['Philippines', 'PH', '63'],
+        ['Brazil', 'BR', '55'],
+        ['Germany', 'DE', '49'],
+        ['France', 'FR', '33'],
+        ['Netherlands', 'NL', '31'],
+        ['Spain', 'ES', '34'],
+        ['Italy', 'IT', '39'],
+        ['Turkey', 'TR', '90'],
+        ['Saudi Arabia', 'SA', '966'],
+        ['UAE', 'AE', '971'],
+        ['Australia', 'AU', '61']
+      ];
+
+      let authed = false;
+      let qrTimer = null;
+      let lastLogSeq = 0;
+      let latest = null;
+      let assistantBusy = false;
+      let assistantHistory = [];
+
+      const country = $('country');
+      COUNTRIES.forEach(([name, code, dial], index) => {
+        const option = document.createElement('option');
+        option.value = dial;
+        option.textContent = `${name} (+${dial})`;
+        if (index === 0) option.selected = true;
+        country.appendChild(option);
+      });
+
+      function updateDial() {
+        $('dial').textContent = '+' + country.value;
+        $('phone-example').textContent = country.value === '234' ? '9028711461' : '8012345678';
+      }
+      country.addEventListener('change', updateDial);
+      updateDial();
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          ...options
+        });
+        if (res.status === 401) {
+          setAuthed(false);
+          throw new Error('unauthorized');
+        }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+        return body;
+      }
+
+      function setAuthed(value) {
+        authed = value;
+        $('admin-label').textContent = value ? 'Admin ✓' : 'Admin';
+        $('admin-btn').classList.toggle('on', value);
+        if (value) $('admin-modal').classList.add('hidden');
+      }
+
+      function openAdmin() {
+        if (authed) return;
+        $('admin-modal').classList.remove('hidden');
+        setTimeout(() => $('password').focus(), 60);
+      }
+      $('admin-btn').addEventListener('click', openAdmin);
+      $('login-cancel').addEventListener('click', () => $('admin-modal').classList.add('hidden'));
+
+      // Show/hide the admin password while typing.
+      $('eye-btn').addEventListener('click', () => {
+        const field = $('password');
+        const show = field.type === 'password';
+        field.type = show ? 'text' : 'password';
+        $('eye-btn').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        $('eye-btn').title = show ? 'Hide password' : 'Show password';
+        $('eye-icon').innerHTML = show
+          ? '<path d="M12 5C7 5 3 9.5 2 12c1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M3 3l18 18-1.4 1.4L1.6 4.4z"/>'
+          : '<path d="M12 5C7 5 3 9.5 2 12c1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>';
+      });
+      $('admin-modal').addEventListener('click', (event) => {
+        if (event.target === $('admin-modal')) $('admin-modal').classList.add('hidden');
+      });
+
+      function fmtUptime(seconds) {
+        const s = Math.max(0, Number(seconds) || 0);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (d) return `${d}d <small>${h}h</small>`;
+        if (h) return `${h}h <small>${m}m</small>`;
+        if (m) return `${m}m <small>${s % 60}s</small>`;
+        return `${s}s`;
+      }
+
+      function fmtAgo(timestamp) {
+        if (!timestamp) return 'never';
+        const seconds = Math.max(0, Math.floor((Date.now() - Number(timestamp)) / 1000));
+        if (seconds < 45) return 'just now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        if (days < 30) return `${days}d ago`;
+        return new Date(Number(timestamp)).toLocaleDateString();
+      }
+
+      function appendLog(entry) {
+        const box = $('logs');
+        const line = document.createElement('div');
+        line.className = `log-line ${entry.level || 'info'}`;
+        const time = new Date(entry.t).toLocaleTimeString();
+        const stamp = document.createElement('span');
+        stamp.className = 't';
+        stamp.textContent = time;
+        line.appendChild(stamp);
+        line.appendChild(document.createTextNode(entry.message));
+        box.appendChild(line);
+        while (box.children.length > 250) box.removeChild(box.firstChild);
+        box.scrollTop = box.scrollHeight;
+        lastLogSeq = Math.max(lastLogSeq, entry.seq || 0);
+      }
+
+      function render(snapshot) {
+        latest = snapshot;
+        $('stat-sessions').textContent = snapshot.sessions ?? (snapshot.me ? 1 : 0);
+        // A stale snapshot is an agent that stopped reporting, not a live bot.
+        const online = snapshot.status === 'open' && snapshot.botOnline !== false;
+        $('stat-online').textContent = online ? 1 : 0;
+        $('stat-uptime').innerHTML = fmtUptime(snapshot.uptime);
+        $('stat-memory').innerHTML = `${Number(snapshot.memoryMb || 0).toFixed(1)} <small>MB</small>`;
+
+        const agentOffline = snapshot.botOnline === false && !!snapshot.agentSeenAt;
+        const supervisorOnline = snapshot.supervisorOnline === true;
+        $('banner-title').textContent = online
+          ? 'System operational.'
+          : agentOffline
+            ? (snapshot.botRunning ? 'Bot starting…' : 'Bot stopped.')
+            : 'Waiting to link.';
+        $('banner-text').textContent = online
+          ? 'Status and session counts refresh automatically every few seconds.'
+          : agentOffline
+            ? (supervisorOnline
+              ? (snapshot.botRunning
+                ? 'The bot process is running but has not reported yet — it appears here in a few seconds.'
+                : `The bot process is not running — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. Tap “Start bot” and it comes back in a few seconds.`)
+              : `The host agent is not reporting either, so the panel cannot restart the bot by itself — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. On the host run: sudo systemctl start msix`)
+            : snapshot.lastConnectedAt
+              ? `Bot is offline — last connected ${fmtAgo(snapshot.lastConnectedAt)}.`
+              : 'Scan the QR or request a pairing code to bring the bot online.';
+
+        $('supervisor-line').textContent = supervisorOnline
+          ? `Host agent: online · auto start ${snapshot.autoStart === false ? 'paused' : 'on'} · bot ${snapshot.botRunning ? 'running' : 'stopped'}`
+          : 'Host agent: offline — the panel can only queue requests. On the host run: sudo systemctl start msix';
+
+        $('s-me').textContent = snapshot.me || '—';
+        $('s-state').textContent = snapshot.status || '—';
+        $('s-owner').textContent = snapshot.ownerNumber || 'not set';
+        $('s-prefix').textContent = snapshot.prefix || '.';
+        $('s-host').textContent = snapshot.host || '—';
+        $('s-error').textContent = snapshot.lastError || '—';
+        $('s-online-since').textContent = online && snapshot.connectedAt
+          ? new Date(Number(snapshot.connectedAt)).toLocaleString()
+          : '—';
+        $('s-last').textContent = snapshot.lastConnectedAt
+          ? `${new Date(Number(snapshot.lastConnectedAt)).toLocaleString()} (${fmtAgo(snapshot.lastConnectedAt)})`
+          : 'never';
+
+        // Keep the session card visible for a previously linked device, so the
+        // "last connected" timestamp is still readable after a drop/unlink.
+        const hasHistory = !!snapshot.me || !!snapshot.lastConnectedAt;
+        $('session-empty').classList.toggle('hidden', hasHistory);
+        $('session-live').classList.toggle('hidden', !hasHistory);
+        $('session-sub').textContent = snapshot.me
+          ? online
+            ? 'This device is linked and running.'
+            : 'This phone is linked in WhatsApp, but the bot agent is not running.'
+          : 'Pair your number above to see your session here.';
+
+        $('pair-code-box').classList.toggle('hidden', !(snapshot.status === 'pairing' && snapshot.pairCode));
+        $('qr-box').classList.toggle('hidden', !(snapshot.hasQr && snapshot.status !== 'pairing' && snapshot.status !== 'open'));
+        if (snapshot.pairCode) {
+          $('pair-code').textContent = snapshot.pairCode;
+          $('pair-phone').textContent = snapshot.pairPhone || 'your phone';
+        }
+
+        if (snapshot.hasQr && snapshot.status !== 'open' && snapshot.status !== 'pairing') startQrLoop();
+        else stopQrLoop();
+      }
+
+      function startQrLoop() {
+        if (qrTimer) return;
+        const tick = async () => {
+          try {
+            const { dataUrl } = await api('/api/qr');
+            if (dataUrl) $('qr-img').src = dataUrl;
+          } catch { /* QR rotates; gaps are normal */ }
+        };
+        tick();
+        qrTimer = setInterval(tick, 4000);
+      }
+      function stopQrLoop() {
+        if (qrTimer) clearInterval(qrTimer);
+        qrTimer = null;
+      }
+
+      // Live updates by polling. This one loop works both on a local server and
+      // on the hosted panel, where a long-lived event stream is not available.
+      let liveTimer = null;
+      function startLive() {
+        if (liveTimer) clearInterval(liveTimer);
+        const tick = async () => {
+          if (!authed || document.hidden) return;
+          try {
+            render(await api('/api/status'));
+            const { logs } = await api(`/api/logs?since=${lastLogSeq}`);
+            logs.forEach(appendLog);
+          } catch (error) {
+            if (error.message === 'unauthorized') setAuthed(false);
+          }
+        };
+        tick();
+        liveTimer = setInterval(tick, 3000);
+      }
+
+      async function boot() {
+        try {
+          const snapshot = await api('/api/status');
+          const { logs } = await api('/api/logs?since=0');
+          setAuthed(true);
+          logs.forEach(appendLog);
+          render(snapshot);
+          startLive();
+        } catch (error) {
+          if (error.message === 'unauthorized') {
+            setAuthed(false);
+            openAdmin();
+          } else {
+            console.error(error);
+          }
+        }
+      }
+
+      $('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        $('login-err').textContent = '';
+        $('login-btn').disabled = true;
+        $('login-btn').textContent = 'Signing in…';
+        try {
+          await api('/api/login', {
+            method: 'POST',
+            body: JSON.stringify({ password: $('password').value })
+          });
+          $('password').value = '';
+          await boot();
+          if (!latest) await refresh();
+        } catch (error) {
+          $('login-err').textContent = error.message;
+        } finally {
+          $('login-btn').disabled = false;
+          $('login-btn').textContent = 'Login';
+        }
+      });
+
+      async function refresh() {
+        try {
+          render(await api('/api/status'));
+        } catch (error) {
+          if (error.message !== 'unauthorized') console.error(error);
+        }
+      }
+
+      async function act(path, body, errEl) {
+        if (!authed) {
+          openAdmin();
+          return false;
+        }
+        $(errEl).textContent = '';
+        try {
+          await api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+          return true;
+        } catch (error) {
+          $(errEl).textContent = error.message;
+          return false;
+        }
+      }
+
+      $('pair-btn').addEventListener('click', async () => {
+        const button = $('pair-btn');
+        const dial = country.value;
+        let local = $('phone').value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+        // Accept a number typed with its country code already (e.g. 255… while
+        // Tanzania +255 is selected) instead of doubling it into 255255….
+        if (local.startsWith(dial)) local = local.slice(dial.length).replace(/^0+/, '');
+        if (!local) {
+          $('pair-err').textContent = 'Enter your number first.';
+          return;
+        }
+        $('pair-err').textContent = '';
+        // One click = one request: leaving the button live stacked codes that
+        // then fired one after another and confused the phone.
+        button.disabled = true;
+        button.textContent = 'Requesting…';
+        try {
+          const result = await api('/api/pair', {
+            method: 'POST',
+            body: JSON.stringify({ phone: dial + local, dial })
+          });
+          if (result.queued) {
+            const seen = latest && latest.agentSeenAt ? ` (agent last seen ${fmtAgo(latest.agentSeenAt)})` : '';
+            $('pair-err').textContent = latest && latest.supervisorOnline
+              ? 'The bot is down, so the host agent is starting it now. Your request is saved and the code appears here in a few seconds.'
+              : `The bot program is not running right now${seen}. Your request is saved and runs by itself the moment it reconnects — the code appears here automatically.`;
+          } else {
+            $('pair-err').textContent = 'Request received — the code appears here in a few seconds.';
+          }
+          setTimeout(refresh, 900);
+        } catch (error) {
+          $('pair-err').textContent = error.message;
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Get Pairing Code';
+        }
+      });
+
+      // Copy the pairing code in one tap (falls back to a legacy copy method).
+      $('copy-code').addEventListener('click', async () => {
+        const code = $('pair-code').textContent.trim();
+        if (!code || code === '------') return;
+        try {
+          try {
+            await navigator.clipboard.writeText(code);
+          } catch {
+            const helper = document.createElement('textarea');
+            helper.value = code;
+            helper.style.position = 'fixed';
+            helper.style.opacity = '0';
+            document.body.appendChild(helper);
+            helper.select();
+            document.execCommand('copy');
+            helper.remove();
+          }
+          $('copy-code').classList.add('done');
+          $('copy-code').title = 'Copied';
+          setTimeout(() => {
+            $('copy-code').classList.remove('done');
+            $('copy-code').title = 'Copy code';
+          }, 1500);
+        } catch {
+          $('pair-err').textContent = 'Copy failed — select the code and copy it manually.';
+        }
+      });
+
+      $('check-btn').addEventListener('click', async () => {
+        if (!authed) {
+          openAdmin();
+          return;
+        }
+        $('check-err').textContent = '';
+        $('check-msg').textContent = '';
+        const phone = $('check-phone').value.replace(/[^0-9]/g, '');
+        if (!phone) {
+          $('check-err').textContent = 'Enter the full number with country code.';
+          return;
+        }
+        try {
+          const result = await api('/api/session/check', { method: 'POST', body: JSON.stringify({ phone }) });
+          if (result.linked) {
+            $('check-msg').textContent = `Linked: ${result.me}${result.matches ? ' (matches this number)' : ''}`;
+            $('unlink-btn').classList.remove('hidden');
+          } else {
+            $('check-msg').textContent = 'No session is linked right now.';
+            $('unlink-btn').classList.add('hidden');
+          }
+        } catch (error) {
+          $('check-err').textContent = error.message;
+        }
+      });
+
+      $('unlink-btn').addEventListener('click', async () => {
+        if (!confirm('Unlink this WhatsApp device and delete the saved session?')) return;
+        if (await act('/api/unlink', {}, 'check-err')) {
+          $('check-msg').textContent = 'Unlinked.';
+          $('unlink-btn').classList.add('hidden');
+          refresh();
+        }
+      });
+
+      $('refresh-btn').addEventListener('click', refresh);
+
+      $('new-qr-btn').addEventListener('click', async () => {
+        if (await act('/api/reconnect', {}, 'control-err')) setTimeout(refresh, 1200);
+      });
+
+      $('restart-btn').addEventListener('click', async () => {
+        if (!confirm('Restart the bot process? It comes back on its own under systemd.')) return;
+        if (await act('/api/restart', {}, 'control-err')) {
+          $('control-err').textContent = 'Restarting… reload this page in a few seconds.';
+          setTimeout(refresh, 1500);
+        }
+      });
+
+      $('start-bot-btn').addEventListener('click', async () => {
+        if (await act('/api/bot/start', {}, 'control-err')) {
+          $('control-err').textContent = latest && latest.supervisorOnline
+            ? 'Start requested — the bot comes up in a few seconds.'
+            : 'Start saved, but no host agent is reporting. On the host run: sudo systemctl start msix';
+          setTimeout(refresh, 1500);
+        }
+      });
+
+      $('stop-bot-btn').addEventListener('click', async () => {
+        if (!confirm('Stop the bot process? Auto start pauses until you press Start bot.')) return;
+        if (await act('/api/bot/stop', {}, 'control-err')) {
+          $('control-err').textContent = 'Stop requested — the host agent shuts it down in a few seconds.';
+          setTimeout(refresh, 1500);
+        }
+      });
+
+      /* ── AI assistant ─────────────────────────────────────────────────── */
+      function addMessage(text, who) {
+        const bubble = document.createElement('div');
+        bubble.className = `msg ${who}`;
+        bubble.textContent = text;
+        $('chat').appendChild(bubble);
+        $('chat').scrollTop = $('chat').scrollHeight;
+        return bubble;
+      }
+
+      function openAssistant(prompt) {
+        $('ai-sheet').classList.remove('hidden');
+        if (!$('chat').children.length) {
+          addMessage(
+            "I'm Msix AI. I can walk you through linking, pairing, restarting and troubleshooting your bot. Ask me anything about this panel.",
+            'bot'
+          );
+        }
+        if (prompt) {
+          $('ask-input').value = prompt;
+          ask(prompt);
+        } else {
+          setTimeout(() => $('ask-input').focus(), 80);
+        }
+      }
+
+      async function ask(question) {
+        const text = String(question || '').trim();
+        if (!text || assistantBusy) return;
+        addMessage(text, 'me');
+        $('ask-input').value = '';
+        assistantBusy = true;
+        $('ask-send').disabled = true;
+        const typing = addMessage('Msix AI is thinking…', 'bot typing');
+        try {
+          const result = await api('/api/assistant', {
+            method: 'POST',
+            body: JSON.stringify({ question: text, history: assistantHistory.slice(-6) })
+          });
+          typing.remove();
+          addMessage(result.reply, 'bot');
+          assistantHistory.push({ role: 'user', content: text }, { role: 'assistant', content: result.reply });
+        } catch (error) {
+          typing.remove();
+          addMessage(
+            error.message === 'unauthorized'
+              ? 'Unlock Admin first, then ask me again.'
+              : "I couldn't reach the panel just now. Try again in a moment.",
+            'bot'
+          );
+        } finally {
+          assistantBusy = false;
+          $('ask-send').disabled = false;
+        }
+      }
+
+      $('ai-btn').addEventListener('click', () => openAssistant());
+      $('ai-close').addEventListener('click', () => $('ai-sheet').classList.add('hidden'));
+      $('ask-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        ask($('ask-input').value);
+      });
+      $('chips').addEventListener('click', (event) => {
+        const chip = event.target.closest('.chip');
+        if (chip) ask(chip.textContent);
+      });
+      $('bugs-btn').addEventListener('click', () => {
+        openAssistant("Something isn't working on my panel. Help me diagnose it.");
+      });
+
+      boot();
+    </script>
+  </body>
+</html>

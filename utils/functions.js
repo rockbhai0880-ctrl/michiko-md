@@ -63,7 +63,7 @@ function decodeJid(jid) {
 //===================
 // Injects sticker pack name / author into a WebP buffer as EXIF metadata.
 // WhatsApp reads this to display pack name and author in the sticker tray.
-function addExifToWebp(webpBuffer, packname = 'Michiko MD', author = 'Bot') {
+function addExifToWebp(webpBuffer, packname = 'MSIX BOT INC.', author = 'Msix MD') {
     try {
         const jsonStr   = JSON.stringify({ 'sticker-pack-name': packname, 'sticker-pack-publisher': author, emojis: ['🤖'] });
         const jsonBuf   = Buffer.from(jsonStr, 'utf-8');
@@ -97,7 +97,7 @@ function addExifToWebp(webpBuffer, packname = 'Michiko MD', author = 'Bot') {
 //===================
 // imageToSticker
 //===================
-async function imageToSticker(buffer, packname = 'Michiko MD', author = 'Bot') {
+async function imageToSticker(buffer, packname = 'MSIX BOT INC.', author = 'Msix MD') {
     const webp = await sharp(buffer)
         .resize(512, 512, { fit: 'contain', background: { r:0, g:0, b:0, alpha:0 } })
         .webp({ quality: 80 })
@@ -111,7 +111,7 @@ async function imageToSticker(buffer, packname = 'Michiko MD', author = 'Bot') {
 //===================
 // videoToSticker
 //===================
-async function videoToSticker(buffer, packname = 'Michiko MD', author = 'Bot') {
+async function videoToSticker(buffer, packname = 'MSIX BOT INC.', author = 'Msix MD') {
     const tempDir = path.join(__dirname, '../temp');
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
     const ts = Date.now();

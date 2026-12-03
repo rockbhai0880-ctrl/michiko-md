@@ -1,0 +1,30 @@
+[Unit]
+Description=Msix MD supervisor (bot + web panel, auto start)
+After=network-online.target
+Wants=network-online.target
+# Never give up restarting (default gives up after 5 starts in 10s).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/msix
+EnvironmentFile=/opt/msix/.env
+Environment=NODE_ENV=production
+# The supervisor keeps the bot (index.js) running and lets the web panel start
+# and stop it even while the bot is down. Do not point this at index.js.
+ExecStart=/usr/bin/node web/supervisor.js
+# Keep it up: systemd restarts it on any exit, crash or reboot.
+Restart=always
+RestartSec=3
+KillSignal=SIGINT
+TimeoutStopSec=20
+# Keep the bot from eating the whole VM if something leaks.
+MemoryMax=1500M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=msix
+
+[Install]
+WantedBy=multi-user.target

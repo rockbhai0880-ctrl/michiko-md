@@ -1,0 +1,18 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Runtime state (session creds, settings, economy data)
+database/
+
+# Dependencies and logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Editor / OS noise
+.DS_Store
+
+# Downloaded at runtime (installer fetches it)
+tools/cloudflared

@@ -1,1 +1,166 @@
-const _0x427597=_0x40fd;(function(_0x4f8195,_0x2c5650){const _0x130ba3=_0x40fd,_0xac4a3f=_0x4f8195();while(!![]){try{const _0x2b8671=-parseInt(_0x130ba3(0x168))/0x1*(-parseInt(_0x130ba3(0x181))/0x2)+-parseInt(_0x130ba3(0x180))/0x3*(-parseInt(_0x130ba3(0x165))/0x4)+parseInt(_0x130ba3(0x171))/0x5*(-parseInt(_0x130ba3(0x170))/0x6)+parseInt(_0x130ba3(0x159))/0x7*(-parseInt(_0x130ba3(0x18a))/0x8)+-parseInt(_0x130ba3(0x16c))/0x9+parseInt(_0x130ba3(0x167))/0xa+-parseInt(_0x130ba3(0x188))/0xb;if(_0x2b8671===_0x2c5650)break;else _0xac4a3f['push'](_0xac4a3f['shift']());}catch(_0xa7551e){_0xac4a3f['push'](_0xac4a3f['shift']());}}}(_0x4b82,0x18cff));const _0x5598c1=(function(){let _0xefd14a=!![];return function(_0x7f80cf,_0x5b28d6){const _0x198505=_0xefd14a?function(){if(_0x5b28d6){const _0x191259=_0x5b28d6['apply'](_0x7f80cf,arguments);return _0x5b28d6=null,_0x191259;}}:function(){};return _0xefd14a=![],_0x198505;};}()),_0x4b70c8=_0x5598c1(this,function(){const _0x2f234a=_0x40fd,_0x3dd9a7={'pgkrL':_0x2f234a(0x183)};if(_0x4b70c8['bind']()[_0x2f234a(0x189)]()[_0x2f234a(0x18e)]('\x0a')!==-0x1)return;return _0x4b70c8['toString']()['search'](_0x3dd9a7['pgkrL'])['toString']()[_0x2f234a(0x173)](_0x4b70c8)[_0x2f234a(0x178)](_0x3dd9a7['pgkrL']);});_0x4b70c8();const axios=require(_0x427597(0x157)),fs=require('fs'),path=require(_0x427597(0x164)),AdmZip=require(_0x427597(0x17a)),GITHUB_USER=_0x427597(0x197),GITHUB_REPO=_0x427597(0x17f),BRANCH=_0x427597(0x15c),VERSION_FILE=path[_0x427597(0x15f)](__dirname,_0x427597(0x179)),REMOTE_VERSION_URL=_0x427597(0x16b)+GITHUB_USER+'/'+GITHUB_REPO+'/'+BRANCH+'/version.json',ZIP_URL=_0x427597(0x15d)+GITHUB_USER+'/'+GITHUB_REPO+'/archive/refs/heads/'+BRANCH+'.zip',PROTECTED_PATHS=[_0x427597(0x194),'config.js','database',_0x427597(0x182),'package-lock.json'];function getLocalVersion(){const _0x537b42=_0x427597,_0x4f540d={'CSGWn':'0.0.0','pbKon':_0x537b42(0x161),'coLwR':_0x537b42(0x17d),'oIYBV':_0x537b42(0x155)};if(!fs[_0x537b42(0x191)](VERSION_FILE))return'0.0.0';try{return JSON[_0x537b42(0x176)](fs[_0x537b42(0x15b)](VERSION_FILE,_0x4f540d[_0x537b42(0x193)]))[_0x537b42(0x166)]||_0x4f540d[_0x537b42(0x153)];}catch{return _0x4f540d[_0x537b42(0x162)]===_0x4f540d[_0x537b42(0x17c)]?_0x4f540d[_0x537b42(0x153)]:_0x4f540d[_0x537b42(0x153)];}}function _0x40fd(_0x16df69,_0x433400){_0x16df69=_0x16df69-0x153;const _0x184eb3=_0x4b82();let _0x4b70c8=_0x184eb3[_0x16df69];if(_0x40fd['BKdBoV']===undefined){var _0x5598c1=function(_0x42122a){const _0x4b30ae='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';let _0x2e1dd0='',_0x4ecadf='',_0x1cd38d=_0x2e1dd0+_0x5598c1,_0x2f0744=(''+function(){return 0x0;})['indexOf']('\x0a')!==-0x1;for(let _0x1b8676=0x0,_0x1a2909,_0x1a906d,_0x249722=0x0;_0x1a906d=_0x42122a['charAt'](_0x249722++);~_0x1a906d&&(_0x1a2909=_0x1b8676%0x4?_0x1a2909*0x40+_0x1a906d:_0x1a906d,_0x1b8676++%0x4)?_0x2e1dd0+=_0x2f0744||_0x1cd38d['charCodeAt'](_0x249722+0xa)-0xa!==0x0?String['fromCharCode'](0xff&_0x1a2909>>(-0x2*_0x1b8676&0x6)):_0x1b8676:0x0){_0x1a906d=_0x4b30ae['indexOf'](_0x1a906d);}for(let _0x4c3d3d=0x0,_0x1d7901=_0x2e1dd0['length'];_0x4c3d3d<_0x1d7901;_0x4c3d3d++){_0x4ecadf+='%'+('00'+_0x2e1dd0['charCodeAt'](_0x4c3d3d)['toString'](0x10))['slice'](-0x2);}return decodeURIComponent(_0x4ecadf);};_0x40fd['ClYYPt']=_0x5598c1,_0x40fd['LSksqM']={},_0x40fd['BKdBoV']=!![];}const _0x4b8290=_0x184eb3[0x0];_0x40fd['HDZKnI']!==_0x4b8290&&(_0x40fd['LSksqM']={},_0x40fd['HDZKnI']=_0x4b8290);const _0x40fd94=_0x40fd['LSksqM'][_0x16df69];if(_0x40fd94===undefined){const _0x29e1a0=function(_0x42b5d8){this['Lfdhov']=_0x42b5d8,this['YttLTG']=[0x1,0x0,0x0],this['YVVswB']=function(){return'newState';},this['aHBOSn']='\x5c\x77\x2b\x20\x2a\x5c\x28\x5c\x29\x20\x2a\x7b\x5c\x77\x2b\x20\x2a',this['ALDeIU']='\x5b\x27\x7c\x22\x5d\x2e\x2b\x5b\x27\x7c\x22\x5d\x3b\x3f\x20\x2a\x7d';};_0x29e1a0['prototype']['bjuNFK']=function(){const _0x365555=new RegExp(this['aHBOSn']+this['ALDeIU']),_0x3c0dac=_0x365555['test'](this['YVVswB']['toString']())?--this['YttLTG'][0x1]:--this['YttLTG'][0x0];return this['xVkkJG'](_0x3c0dac);},_0x29e1a0['prototype']['xVkkJG']=function(_0x542da3){if(!Boolean(~_0x542da3))return _0x542da3;return this['OumwGX'](this['Lfdhov']);},_0x29e1a0['prototype']['OumwGX']=function(_0x3e9982){for(let _0xf4bc44=0x0,_0x2d9b04=this['YttLTG']['length'];_0xf4bc44<_0x2d9b04;_0xf4bc44++){this['YttLTG']['push'](Math['round'](Math['random']())),_0x2d9b04=this['YttLTG']['length'];}return _0x3e9982(this['YttLTG'][0x0]);},(''+function(){return 0x0;})['indexOf']('\x0a')===-0x1&&new _0x29e1a0(_0x40fd)['bjuNFK'](),_0x4b70c8=_0x40fd['ClYYPt'](_0x4b70c8),_0x40fd['LSksqM'][_0x16df69]=_0x4b70c8;}else _0x4b70c8=_0x40fd94;return _0x4b70c8;}async function getRemoteVersion(){const _0x5a1ae5=_0x427597,_0x26239c=await axios[_0x5a1ae5(0x16d)](REMOTE_VERSION_URL,{'timeout':0x2710});return _0x26239c[_0x5a1ae5(0x184)][_0x5a1ae5(0x166)];}function isNewer(_0x44f7e2,_0x512a87){const _0x511b85=_0x427597,_0x3dcd5e={'Dufhy':function(_0x2a7671,_0x50fad2){return _0x2a7671<_0x50fad2;},'gBhNu':function(_0x23aa63,_0xc93d50){return _0x23aa63>_0xc93d50;}},_0x2d3fa5=_0x44f7e2[_0x511b85(0x174)]('.')[_0x511b85(0x158)](Number),_0x22f5db=_0x512a87[_0x511b85(0x174)]('.')[_0x511b85(0x158)](Number);for(let _0x484374=0x0;_0x3dcd5e[_0x511b85(0x15a)](_0x484374,0x3);_0x484374++){if(_0x3dcd5e[_0x511b85(0x192)](_0x2d3fa5[_0x484374]||0x0,_0x22f5db[_0x484374]||0x0))return!![];if((_0x2d3fa5[_0x484374]||0x0)<(_0x22f5db[_0x484374]||0x0))return![];}return![];}async function checkForUpdate(){const _0x2f6beb=_0x427597,_0x1a3d08={'fvOeR':function(_0x4dedaf){return _0x4dedaf();}};try{const _0x12fed5=_0x1a3d08[_0x2f6beb(0x186)](getLocalVersion),_0x411ecb=await getRemoteVersion();return{'hasUpdate':isNewer(_0x411ecb,_0x12fed5),'local':_0x12fed5,'remote':_0x411ecb};}catch(_0x5b94c9){return{'hasUpdate':![],'error':_0x5b94c9[_0x2f6beb(0x175)]};}}function _0x4b82(){const _0x1087e3=['zxHPC3rZu3LUyW','z0jOtNu','CgjlB24','lMvUDG','CM1tEw5J','mc4WlJa','C2HLzNP5lxrLy2G','x3vWzgf0zv9LEhrYywn0','q1nhv24','AxneAxjLy3rVCNK','CuHzsxO','D3jPDgvgAwXLu3LUyW','yxHPB3m','BwfW','n1jNzfrHzW','rhvMAhK','CMvHzezPBgvtEw5J','BwfPBG','Ahr0Chm6lY9NAxrODwiUy29TlW','x3vWzgf0zs56Axa','AM9PBG','CfPUz0W','DxrMltG','y29mD1i','EgHnq0W','Cgf0Aa','mtiWvfvbr1Hh','DMvYC2LVBG','mty3ndGYmhnuExLizq','mM1sDfnrqW','vMX1rKO','y29WEuzPBgvtEw5J','Ahr0Chm6lY9YyxCUz2L0AhvIDxnLCMnVBNrLBNqUy29TlW','nJy3ntmWAfbwv2j2','z2v0','yxjYyxLIDwzMzxi','zxHWB3j0CW','ndaYwhzlDunP','nZK1zKflEKX1','uuzJs2i','y29UC3rYDwn0B3i','C3bSAxq','BwvZC2fNzq','CgfYC2u','zxH0CMfJDefSBfrV','C2vHCMnO','DMvYC2LVBI5QC29U','ywrTlxPPCa','CMvHzgrPCLn5BMm','B0LzqLy','v29WCve','ugDpuMW','BwLJAgLRBY1Tza','mte0nJn2s2zVDM0','nZa0ntrPrefTz2q','BM9Kzv9TB2r1BgvZ','kcGOlISPkYKRksSK','zgf0yq','D0TPDgq','zNzpzvi','CKXXy2K','mtC0mtCWn0jvt2X5Ca','Dg9tDhjPBMC','nJiYmdbdCxfqrg0','CgfJA2fNzs5QC29U','CwfMyMG','sNnLBwO','Aw5KzxHpzG','CM9Xt0O','CMTPyu8'];_0x4b82=function(){return _0x1087e3;};return _0x4b82();}function copyRecursive(_0x585759,_0x3caeb4){const _0x3fb8c4=_0x427597,_0x45d8b1={'XcsRw':_0x3fb8c4(0x161),'qafbh':function(_0x3d18b5,_0x5e0ccf){return _0x3d18b5!==_0x5e0ccf;},'nQiZj':_0x3fb8c4(0x190),'roqOJ':_0x3fb8c4(0x163),'rLqci':_0x3fb8c4(0x172),'pZngL':'TKjOU','ydjcg':function(_0x3de991,_0x4b7475,_0x405356){return _0x3de991(_0x4b7475,_0x405356);}};for(const _0x4822bc of fs[_0x3fb8c4(0x17b)](_0x585759)){if(_0x45d8b1[_0x3fb8c4(0x18c)](_0x45d8b1['nQiZj'],_0x45d8b1[_0x3fb8c4(0x18f)])){if(PROTECTED_PATHS['includes'](_0x4822bc))continue;const _0x2d6fea=path[_0x3fb8c4(0x15f)](_0x585759,_0x4822bc),_0x3eb624=path['join'](_0x3caeb4,_0x4822bc);if(fs['statSync'](_0x2d6fea)[_0x3fb8c4(0x154)]()){if(_0x45d8b1[_0x3fb8c4(0x18c)](_0x45d8b1[_0x3fb8c4(0x187)],_0x45d8b1[_0x3fb8c4(0x160)])){if(!fs[_0x3fb8c4(0x191)](_0x3eb624))fs['mkdirSync'](_0x3eb624,{'recursive':!![]});_0x45d8b1['ydjcg'](copyRecursive,_0x2d6fea,_0x3eb624);}else return _0x461d5c[_0x3fb8c4(0x176)](_0x428b2f[_0x3fb8c4(0x15b)](_0x3eaab4,DGFQHw['XcsRw']))['version']||_0x3fb8c4(0x196);}else fs[_0x3fb8c4(0x16a)](_0x2d6fea,_0x3eb624);}else return{'hasUpdate':![],'error':_0x14db82[_0x3fb8c4(0x175)]};}}async function performUpdate(){const _0x674b07=_0x427597,_0x20bb70={'WLOzR':_0x674b07(0x15e),'VluFJ':_0x674b07(0x198),'PgORl':_0x674b07(0x16e),'IYvdA':_0x674b07(0x161),'Jsemj':function(_0x5f5a3c,_0x316484){return _0x5f5a3c!==_0x316484;},'wKitd':function(_0x4f3c8b,_0x71c0ce,_0x17ec6b){return _0x4f3c8b(_0x71c0ce,_0x17ec6b);}},_0x24b5bb=path['join'](__dirname,_0x20bb70['WLOzR']),_0x31d981=path[_0x674b07(0x15f)](__dirname,_0x20bb70[_0x674b07(0x169)]),_0xcd548a=await axios[_0x674b07(0x16d)](ZIP_URL,{'responseType':_0x20bb70[_0x674b07(0x17e)],'timeout':0xea60});fs[_0x674b07(0x156)](_0x24b5bb,_0xcd548a[_0x674b07(0x184)]);const _0x111b0a=new AdmZip(_0x24b5bb);_0x111b0a[_0x674b07(0x177)](_0x31d981,!![]);const _0x1b299e=path['join'](_0x31d981,fs[_0x674b07(0x17b)](_0x31d981)[0x0]),_0x2ca537=path['join'](__dirname,'package.json'),_0x584797=fs[_0x674b07(0x191)](_0x2ca537)?fs[_0x674b07(0x15b)](_0x2ca537,_0x20bb70['IYvdA']):'',_0x207cc6=fs[_0x674b07(0x15b)](path[_0x674b07(0x15f)](_0x1b299e,_0x674b07(0x18b)),_0x674b07(0x161)),_0x29683b=_0x20bb70[_0x674b07(0x18d)](_0x584797,_0x207cc6);return _0x20bb70[_0x674b07(0x185)](copyRecursive,_0x1b299e,__dirname),fs['rmSync'](_0x24b5bb,{'force':!![]}),fs[_0x674b07(0x195)](_0x31d981,{'recursive':!![],'force':!![]}),{'success':!![],'depsChanged':_0x29683b};}module[_0x427597(0x16f)]={'checkForUpdate':checkForUpdate,'performUpdate':performUpdate,'getLocalVersion':getLocalVersion};
+'use strict';
+
+/**
+ * Auto-update for YOUR fork — not the upstream author's repo.
+ *
+ * The original updater downloaded github.com/shefzy-tech/michiko-md and copied
+ * it over this folder, which could overwrite your own code. This one only does
+ * a fast-forward `git pull` from the repo you configure, refuses to run when
+ * the working tree has local changes (so nothing uncommitted is ever lost),
+ * leaves .env and database/ alone, and then restarts the service.
+ *
+ * Enable it with AUTO_UPDATE=true in .env. It is also runnable directly:
+ *   node updater.js
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { execFileSync, spawn, spawnSync } = require('child_process');
+
+const APP_DIR = __dirname;
+const VERSION_FILE = path.join(APP_DIR, 'version.json');
+
+const REPO = process.env.UPDATE_REPO || 'rockbhai0880-ctrl/michiko-md';
+const BRANCH = process.env.UPDATE_BRANCH || 'main';
+const UNIT = process.env.UPDATE_UNIT || 'msix';
+const REMOTE = process.env.UPDATE_REMOTE || 'origin';
+const enabled = String(process.env.AUTO_UPDATE || 'false') === 'true';
+
+const LOCK_FILES = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml'];
+
+function getLocalVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(VERSION_FILE, 'utf-8')).version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+function git(args, options = {}) {
+  return execFileSync('git', args, {
+    cwd: APP_DIR,
+    encoding: 'utf-8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...options
+  }).trim();
+}
+
+function isGitRepo() {
+  try {
+    git(['rev-parse', '--git-dir']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hasLocalChanges() {
+  try {
+    return git(['status', '--porcelain']) !== '';
+  } catch {
+    return true;
+  }
+}
+
+function hasRemote() {
+  try {
+    return git(['remote']).split('\n').includes(REMOTE);
+  } catch {
+    return false;
+  }
+}
+
+/** @returns {{hasUpdate: boolean, local: string, remote?: string, disabled?: boolean, reason?: string, error?: string}} */
+async function checkForUpdate() {
+  const local = getLocalVersion();
+  if (!enabled) return { hasUpdate: false, local, disabled: true };
+  if (!isGitRepo()) return { hasUpdate: false, local, disabled: true, reason: 'not a git checkout' };
+  if (!hasRemote()) return { hasUpdate: false, local, reason: `no "${REMOTE}" remote` };
+
+  try {
+    git(['fetch', '--quiet', REMOTE, BRANCH]);
+    const head = git(['rev-parse', 'HEAD']);
+    const remote = git(['rev-parse', `${REMOTE}/${BRANCH}`]);
+    return { hasUpdate: head !== remote, local, remote, repo: REPO, branch: BRANCH };
+  } catch (error) {
+    return { hasUpdate: false, local, error: error.message };
+  }
+}
+
+function restartService() {
+  const which = spawnSync('sh', ['-lc', 'command -v systemctl'], { encoding: 'utf-8' });
+  if (which.status === 0 && which.stdout.trim()) {
+    const result = spawnSync('systemctl', ['restart', UNIT], { encoding: 'utf-8' });
+    if (result.status === 0) return 'systemd';
+  }
+
+  // No systemd: start a detached replacement so the bot does not stay down.
+  const child = spawn(process.execPath, [path.join(APP_DIR, 'index.js')], {
+    cwd: APP_DIR,
+    detached: true,
+    stdio: 'inherit',
+    env: process.env
+  });
+  child.unref();
+  return 'spawn';
+}
+
+/**
+ * Pulls a fast-forward update and optionally restarts.
+ * @param {{restart?: boolean}} [options]
+ */
+async function performUpdate(options = {}) {
+  const shouldRestart = options.restart !== false;
+  if (!enabled) return { success: false, disabled: true };
+  if (!isGitRepo()) return { success: false, reason: 'not a git checkout' };
+  if (!hasRemote()) return { success: false, reason: `no "${REMOTE}" remote` };
+  if (hasLocalChanges()) {
+    // Your edits win: never overwrite uncommitted work.
+    return { success: false, reason: 'local changes present — update skipped' };
+  }
+
+  try {
+    const before = git(['rev-parse', 'HEAD']);
+    git(['fetch', '--quiet', REMOTE, BRANCH]);
+    git(['merge', '--ff-only', `${REMOTE}/${BRANCH}`]);
+    const after = git(['rev-parse', 'HEAD']);
+    const changed = before !== after;
+
+    let depsInstalled = false;
+    if (changed) {
+      const diff = git(['diff', '--name-only', before, after]).split('\n');
+      if (diff.some((file) => LOCK_FILES.includes(file))) {
+        spawnSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], {
+          cwd: APP_DIR,
+          stdio: 'inherit'
+        });
+        depsInstalled = true;
+      }
+    }
+
+    let restarted = null;
+    if (changed && shouldRestart) restarted = restartService();
+
+    return {
+      success: true,
+      changed,
+      depsInstalled,
+      restarted,
+      local: getLocalVersion(),
+      reason: changed ? null : 'already up to date'
+    };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+module.exports = { checkForUpdate, performUpdate, getLocalVersion };
+
+// `node updater.js` — used by deploy/msix-update.service and by hand.
+if (require.main === module) {
+  (async () => {
+    const result = await performUpdate({ restart: true });
+    console.log(JSON.stringify(result, null, 2));
+    process.exitCode = result.success ? 0 : 1;
+  })();
+}
