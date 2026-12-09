@@ -665,7 +665,11 @@ async function startBot() {
 }
 
 // Start the web panel before the socket so the dashboard is always reachable.
-require('./web/panel').start({ bot });
+// On a shared host the port may be taken and the hosted panel already covers
+// it, so PANEL_LOCAL=false turns this copy off.
+if (String(process.env.PANEL_LOCAL || 'true') !== 'false') {
+  require('./web/panel').start({ bot });
+}
 
 // Optional: also mirror the bot to a permanently hosted panel (PANEL_URL).
 // This only runs when PANEL_URL is set; without it the bot is unchanged.
