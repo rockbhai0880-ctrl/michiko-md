@@ -1,0 +1,19 @@
+# Deploy the panel to your own Cloudflare account with:
+#   npx wrangler deploy --config cloudflare/wrangler.toml
+#   npx wrangler secret put PANEL_PASSWORD --config cloudflare/wrangler.toml
+#
+# Replace database_id with the id printed by:
+#   npx wrangler d1 create msix-panel
+
+name = "msix-panel"
+main = "../site/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "../web/public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "msix-panel"
+database_id = "PASTE_D1_DATABASE_ID_HERE"
