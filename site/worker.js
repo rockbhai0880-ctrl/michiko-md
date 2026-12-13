@@ -51,6 +51,15 @@ function password(env) {
   return env.PANEL_PASSWORD || '5090';
 }
 
+// A new pair code cancels the one before it, so a second request inside this
+// window is refused. Repeated taps used to make a chain of dead codes.
+const PAIR_COOLDOWN_MS = 120000;
+
+// A command that waited while the bot was offline must not fire later. A
+// backlog of pair requests is what got the number banned, so anything older
+// than this is dropped instead of replayed.
+const COMMAND_TTL_MS = 90000;
+
 async function tokenFor(secret) {
   const data = new TextEncoder().encode(`msix-panel:${secret}`);
   const digest = await crypto.subtle.digest('SHA-256', data);
@@ -144,6 +153,11 @@ function withDerived(snapshot) {
   // The host supervisor is the separate always-on process (web/supervisor.js).
   // While it reports, the panel can start the bot even when the bot is down.
   const supervisorOnline = !!(snapshot.supervisorSeenAt && now - snapshot.supervisorSeenAt < 90000);
+  // Either process proves a host is connected: the supervisor while the bot is
+  // down, or the bot's own agent while it runs. The panel says which one.
+  const hostName = (snapshot.host && String(snapshot.host).trim()) || null;
+  const hostOnline = alive || supervisorOnline;
+  const hostKind = supervisorOnline ? 'supervisor' : alive ? 'bot' : null;
   const uptime = alive && snapshot.startedAt
     ? Math.max(0, Math.floor((now - snapshot.startedAt) / 1000))
     : 0;
@@ -161,6 +175,9 @@ function withDerived(snapshot) {
     agentSeenAt: snapshot.updatedAt || null,
     supervisorOnline,
     supervisorSeenAt: snapshot.supervisorSeenAt || null,
+    hostOnline,
+    hostName,
+    hostKind,
     botRunning: supervisorOnline && snapshot.supervisor ? !!snapshot.supervisor.running : null,
     autoStart: supervisorOnline && snapshot.supervisor ? snapshot.supervisor.autostart !== false : null
   };
@@ -270,13 +287,22 @@ async function agentSync(request, env) {
     ? ['start-bot', 'stop-bot', 'hard-restart']
     : ['pair', 'unlink', 'reconnect', 'restart', 'test-send'];
   const pending = await env.DB.prepare(
-    `SELECT id, type, payload FROM panel_commands WHERE status = 'pending' AND type IN (${types
+    `SELECT id, type, payload, created_at FROM panel_commands WHERE status = 'pending' AND type IN (${types
       .map(() => '?')
       .join(',')}) ORDER BY id LIMIT 10`
   )
     .bind(...types)
     .all();
-  const commands = (pending.results || []).map((row) => ({
+
+  // Drop stale commands, and keep only the newest pair request: a new code
+  // cancels the one before it, so replaying older ones only makes dead codes.
+  const rows = pending.results || [];
+  const fresh = rows.filter((row) => now - Number(row.created_at || 0) <= COMMAND_TTL_MS);
+  const newestPair = fresh.filter((row) => row.type === 'pair').pop() || null;
+  const kept = fresh.filter((row) => row.type !== 'pair' || row === newestPair);
+  const dropped = rows.filter((row) => !kept.includes(row)).map((row) => row.id);
+
+  const commands = kept.map((row) => ({
     id: row.id,
     type: row.type,
     payload: (() => {
@@ -292,6 +318,13 @@ async function agentSync(request, env) {
     await env.DB.batch(
       commands.map((command) =>
         env.DB.prepare("UPDATE panel_commands SET status = 'done' WHERE id = ?").bind(command.id)
+      )
+    );
+  }
+  if (dropped.length) {
+    await env.DB.batch(
+      dropped.map((id) =>
+        env.DB.prepare("UPDATE panel_commands SET status = 'expired' WHERE id = ?").bind(id)
       )
     );
   }
@@ -419,6 +452,19 @@ async function handleApi(request, env, url) {
     });
     if (alreadyQueued) {
       return json({ ok: true, phone, agentOnline: snapshot.botOnline, queued: !snapshot.botOnline, alreadyQueued: true });
+    }
+    const lastPair = await env.DB.prepare(
+      "SELECT created_at FROM panel_commands WHERE type = 'pair' ORDER BY id DESC LIMIT 1"
+    ).first();
+    const sinceLast = lastPair ? Date.now() - Number(lastPair.created_at || 0) : Infinity;
+    if (sinceLast < PAIR_COOLDOWN_MS) {
+      return json({
+        ok: true,
+        phone,
+        cooldown: true,
+        waitSec: Math.ceil((PAIR_COOLDOWN_MS - sinceLast) / 1000),
+        agentOnline: snapshot.botOnline
+      });
     }
     // Drop the old "linked" snapshot kept from a previous session. Without
     // this the page keeps showing a device the phone has already unlinked, and

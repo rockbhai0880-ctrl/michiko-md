@@ -22,7 +22,9 @@ const { spawn } = require('child_process');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const ROOT = path.join(__dirname, '..');
-const SYNC_MS = 5000;
+// Keep the total request count low: the hosting plan has a daily allowance and
+// a 5 s poll from both the bot and this process used all of it.
+const SYNC_MS = 15000;
 const BACKOFF_START_MS = 3000;
 const BACKOFF_MAX_MS = 60000;
 const HEALTHY_MS = 60000;
@@ -31,6 +33,34 @@ const KILL_GRACE_MS = 8000;
 // every 60 s). If the process stays alive but stops reporting for this long, it
 // is hung — a plain exit-only restart would never notice it.
 const REPORT_TIMEOUT_MS = 150000;
+// A request that never answers must not freeze the supervisor: without a
+// timeout the sync stays busy and the panel goes silent for good.
+const SYNC_TIMEOUT_MS = 15000;
+
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  if (timer.unref) timer.unref();
+  return controller.signal;
+}
+
+/**
+ * Node flags for the bot process only. A capped V8 heap keeps the process well
+ * under a small host's memory limit: V8 collects garbage early instead of
+ * growing until the host sends SIGKILL. The supervisor itself stays tiny.
+ */
+function botNodeArgs() {
+  const heapMb = Number(process.env.NODE_HEAP_MB || 180);
+  const args = [];
+  if (Number.isFinite(heapMb) && heapMb >= 96) {
+    args.push(`--max-old-space-size=${Math.round(heapMb)}`);
+  }
+  args.push('index.js');
+  return args;
+}
 
 function panelUrl() {
   const raw = String(process.env.PANEL_URL || '').trim();
@@ -76,9 +106,10 @@ function startBot(reason) {
   spawnedAt = Date.now();
   log(`starting bot (${reason})`);
 
-  const proc = spawn(process.execPath, ['index.js'], {
+  const proc = spawn(process.execPath, botNodeArgs(), {
     cwd: ROOT,
-    env: process.env,
+    // MSIX_SUPERVISED stops index.js from spawning a second supervisor.
+    env: { ...process.env, MSIX_SUPERVISED: '1' },
     stdio: 'inherit'
   });
   child = proc;
@@ -220,7 +251,8 @@ async function sync() {
           autostart,
           since: startedAt
         }
-      })
+      }),
+      signal: timeoutSignal(SYNC_TIMEOUT_MS)
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const result = await response.json();
@@ -270,7 +302,11 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
 if (url) log(`panel agent on: ${url}`);
-else log('PANEL_URL is not set — supervising the bot locally only');
+else
+  log(
+    'PANEL_URL is not set — supervising the bot locally only. ' +
+      'Create a file named .env next to package.json (see KATABUMP.md).'
+  );
 
 startBot('boot');
 setTimeout(sync, 1500);

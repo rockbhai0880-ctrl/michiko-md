@@ -18,9 +18,26 @@ const QRCode = require('qrcode');
 const config = require('../config');
 const state = require('./state');
 
-const SYNC_MS = 5000;
+// The hosting plan counts every request. A 5 s push from the bot and from the
+// supervisor used 34,000 requests a day and used up the whole allowance, which
+// returns HTTP 429 and blinds the panel. 15 s costs a quarter of that and still
+// keeps the buttons responsive.
+const SYNC_MS = 15000;
 const HEARTBEAT_MS = 60000;
 const MAX_LOGS_PER_SYNC = 100;
+// A request that never answers must not freeze the agent: without a timeout
+// the busy flag stays set and the panel goes silent while the bot still runs.
+const SYNC_TIMEOUT_MS = 15000;
+
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  if (timer.unref) timer.unref();
+  return controller.signal;
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -123,7 +140,8 @@ function start({ bot } = {}) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${key}`
         },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: timeoutSignal(SYNC_TIMEOUT_MS)
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();

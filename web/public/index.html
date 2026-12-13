@@ -405,6 +405,11 @@
         <b id="banner-title">Connecting…</b> <span id="banner-text">Fetching the current status of your bot.</span>
       </div>
 
+      <div id="host-line" style="display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:13px;line-height:1.45;color:#9aa4b2">
+        <span id="host-dot" style="width:8px;height:8px;border-radius:50%;background:#8b93a1;flex:0 0 8px"></span>
+        <span id="host-text">Host: checking…</span>
+      </div>
+
       <!-- Pair your number -->
       <section class="card">
         <div class="card-head">
@@ -496,7 +501,6 @@
           <button class="btn ghost" id="new-qr-btn">New QR</button>
           <button class="btn ghost" id="restart-btn">Restart bot</button>
         </div>
-        <div class="hint" id="supervisor-line">Host agent: checking…</div>
         <div class="err" id="control-err"></div>
       </div>
 
@@ -723,26 +727,31 @@
 
         const agentOffline = snapshot.botOnline === false && !!snapshot.agentSeenAt;
         const supervisorOnline = snapshot.supervisorOnline === true;
+        const hostOnline = snapshot.hostOnline === true;
+        const hostName = snapshot.hostName || snapshot.host || 'the host';
         $('banner-title').textContent = online
           ? 'System operational.'
-          : agentOffline
-            ? (snapshot.botRunning ? 'Bot starting…' : 'Bot stopped.')
-            : 'Waiting to link.';
+          : !hostOnline
+            ? 'Host not connected.'
+            : snapshot.botRunning
+              ? 'Bot starting…'
+              : 'Bot stopped.';
         $('banner-text').textContent = online
           ? 'Status and session counts refresh automatically every few seconds.'
-          : agentOffline
-            ? (supervisorOnline
-              ? (snapshot.botRunning
-                ? 'The bot process is running but has not reported yet. It appears here in a few seconds — and if it stays silent the watchdog restarts it within a couple of minutes.'
-                : `The bot process is not running — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. Tap “Start bot” and it comes back in a few seconds.`)
-              : `The host agent is not reporting either, so the panel cannot restart the bot by itself — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. On the host run: sudo systemctl start msix`)
-            : snapshot.lastConnectedAt
-              ? `Bot is offline — last connected ${fmtAgo(snapshot.lastConnectedAt)}.`
-              : 'Scan the QR or request a pairing code to bring the bot online.';
+          : !hostOnline
+            ? 'No live report from KataBump. The panel stays online, but it cannot run the bot by itself. Start the server and put PANEL_URL and PANEL_PASSWORD in the .env file in its Files tab.'
+            : snapshot.botRunning
+              ? 'The bot process is running but has not reported yet. It appears here in a few seconds — and if it stays silent the watchdog restarts it within a couple of minutes.'
+              : `The bot process is not running — last active ${fmtAgo(snapshot.agentSeenAt || snapshot.lastConnectedAt)}. Tap “Start bot” and it comes back in a few seconds.`;
 
-        $('supervisor-line').textContent = supervisorOnline
-          ? `Host agent: online · auto start ${snapshot.autoStart === false ? 'paused' : 'on'} · bot ${snapshot.botRunning ? 'running' : 'stopped'}`
-          : 'Host agent: offline — the panel can only queue requests. On the host run: sudo systemctl start msix';
+        // Name the host that is really talking to the panel, so the owner can
+        // see whether KataBump is connected and is the one running the bot.
+        $('host-dot').style.background = hostOnline ? '#22c55e' : '#ef4444';
+        $('host-text').textContent = supervisorOnline
+          ? `Host: ${hostName} · connected · supervisor online · bot ${snapshot.botRunning ? 'running' : 'stopped'} · auto start ${snapshot.autoStart === false ? 'paused' : 'on'}`
+          : hostOnline
+            ? `Host: ${hostName} · connected · bot is reporting. Start/Stop need the supervisor — set JS FILE to web/supervisor.js.`
+            : 'Host: not connected · no live report from KataBump. Start the server, then check PANEL_URL and PANEL_PASSWORD in the .env file in its Files tab.';
 
         $('s-me').textContent = snapshot.me || '—';
         $('s-state').textContent = snapshot.status || '—';
@@ -773,6 +782,12 @@
         if (snapshot.pairCode) {
           $('pair-code').textContent = snapshot.pairCode;
           $('pair-phone').textContent = snapshot.pairPhone || 'your phone';
+        }
+        // A live code is cancelled by the next request, so do not offer one.
+        const liveCode = snapshot.status === 'pairing' && !!snapshot.pairCode;
+        if (!$('pair-btn').dataset.hold) {
+          $('pair-btn').disabled = liveCode;
+          $('pair-btn').textContent = liveCode ? 'Code ready — enter it' : 'Get Pairing Code';
         }
 
         if (snapshot.hasQr && snapshot.status !== 'open' && snapshot.status !== 'pairing') startQrLoop();
@@ -811,7 +826,7 @@
           }
         };
         tick();
-        liveTimer = setInterval(tick, 3000);
+        liveTimer = setInterval(tick, 15000);
       }
 
       async function boot() {
@@ -892,12 +907,16 @@
         // then fired one after another and confused the phone.
         button.disabled = true;
         button.textContent = 'Requesting…';
+        let holdMs = 0;
         try {
           const result = await api('/api/pair', {
             method: 'POST',
             body: JSON.stringify({ phone: dial + local, dial })
           });
-          if (result.queued) {
+          if (result.cooldown) {
+            holdMs = Math.max(1, Number(result.waitSec) || 60) * 1000;
+            $('pair-err').textContent = `A code was just made. Wait ${Math.ceil(holdMs / 1000)}s before you ask for another one — a new code cancels the old one.`;
+          } else if (result.queued) {
             const seen = latest && latest.agentSeenAt ? ` (agent last seen ${fmtAgo(latest.agentSeenAt)})` : '';
             $('pair-err').textContent = latest && latest.supervisorOnline
               ? 'The bot is down, so the host agent is starting it now. Your request is saved and the code appears here in a few seconds.'
@@ -909,8 +928,18 @@
         } catch (error) {
           $('pair-err').textContent = error.message;
         } finally {
-          button.disabled = false;
-          button.textContent = 'Get Pairing Code';
+          if (holdMs) {
+            button.dataset.hold = '1';
+            button.textContent = `Wait ${Math.ceil(holdMs / 1000)}s`;
+            setTimeout(() => {
+              delete button.dataset.hold;
+              button.disabled = false;
+              button.textContent = 'Get Pairing Code';
+            }, holdMs);
+          } else {
+            button.disabled = false;
+            button.textContent = 'Get Pairing Code';
+          }
         }
       });
 
@@ -984,7 +1013,7 @@
       });
 
       $('restart-btn').addEventListener('click', async () => {
-        if (!confirm('Restart the bot process? It comes back on its own under systemd.')) return;
+        if (!confirm('Restart the bot process? The host brings it back on its own.')) return;
         if (await act('/api/restart', {}, 'control-err')) {
           $('control-err').textContent = 'Restarting… reload this page in a few seconds.';
           setTimeout(refresh, 1500);
@@ -993,9 +1022,9 @@
 
       $('start-bot-btn').addEventListener('click', async () => {
         if (await act('/api/bot/start', {}, 'control-err')) {
-          $('control-err').textContent = latest && latest.supervisorOnline
+          $('control-err').textContent = latest && latest.hostOnline
             ? 'Start requested — the bot comes up in a few seconds.'
-            : 'Start saved, but no host agent is reporting. On the host run: sudo systemctl start msix';
+            : 'Start saved, but no host is reporting. Start the KataBump server and check PANEL_URL and PANEL_PASSWORD in the .env file in its Files tab.';
           setTimeout(refresh, 1500);
         }
       });

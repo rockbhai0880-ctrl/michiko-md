@@ -9,6 +9,35 @@
  *   3. no session -> wait for the panel (QR code) or a pair code request
  */
 
+// Hosts such as KataBump start this file directly (their "JS FILE" setting),
+// so index.js hands over to the supervisor and becomes only its parent. The
+// supervisor is the process that owns the bot: it starts it, restarts it when
+// it dies, and answers the panel's Start bot / Stop bot buttons. Without this
+// hand-over a host that runs index.js gets no auto restart at all.
+if (require.main === module && process.env.MSIX_SUPERVISED !== '1') {
+  const { spawn } = require('child_process');
+  const supervisor = spawn(
+    process.execPath,
+    [require('path').join(__dirname, 'web', 'supervisor.js')],
+    { cwd: __dirname, env: { ...process.env, MSIX_SUPERVISED: '1' }, stdio: 'inherit' }
+  );
+  supervisor.on('error', (error) => {
+    console.error(`[Msix MD] Could not start the supervisor: ${error.message}`);
+    process.exit(1);
+  });
+  supervisor.on('exit', (code, signal) => process.exit(signal ? 0 : code || 0));
+  for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.on(signal, () => {
+      try {
+        supervisor.kill(signal);
+      } catch {
+        /* already gone */
+      }
+    });
+  }
+  return;
+}
+
 require('dotenv').config();
 
 const fs = require('fs');
@@ -129,6 +158,10 @@ class WhatsAppBot {
     this.pairingNumber = null;
     this.stopped = false;
     this.reconnectTimer = null;
+    // Silence tracking: a link that says "open" can still deliver nothing.
+    this.openedAt = 0;
+    this.lastFrameAt = 0;
+    this.silenceReconnects = [];
   }
 
   log(message, level = 'info') {
@@ -167,10 +200,42 @@ class WhatsAppBot {
    * Rewrites the display name in everything main.js sends. The upstream build
    * is obfuscated, so branding is normalised on the way out instead of by
    * editing code that must keep working.
+   *
+   * The same wrapper paces outgoing messages. WhatsApp bans accounts that send
+   * in fast bursts, so every send waits for a small gap and a per-minute cap.
+   * The text, the content and the commands stay exactly the same.
    */
   patchOutgoing(sock) {
     const original = sock.sendMessage.bind(sock);
-    sock.sendMessage = (jid, content, options) => original(jid, rebrandContent(content), options);
+    const minGap = Math.max(0, Number(config.limits.sendMinGapMs) || 700);
+    const maxPerMinute = Math.max(1, Number(config.limits.sendMaxPerMinute) || 20);
+    const recentStarts = [];
+    let lastStart = 0;
+    let slotChain = Promise.resolve();
+
+    // Waits for the next free slot, then hands the turn on. Only the waiting is
+    // queued, so a slow upload never holds back other replies.
+    const waitForSlot = () => {
+      const turn = slotChain.then(async () => {
+        for (;;) {
+          const now = Date.now();
+          while (recentStarts.length && now - recentStarts[0] > 60000) recentStarts.shift();
+          const jitter = Math.floor(Math.random() * 300);
+          const gapWait = Math.max(0, lastStart + minGap + jitter - now);
+          const capWait = recentStarts.length >= maxPerMinute ? 60000 - (now - recentStarts[0]) + 50 : 0;
+          const wait = Math.max(gapWait, capWait);
+          if (wait <= 0) break;
+          await new Promise((resolve) => setTimeout(resolve, wait));
+        }
+        lastStart = Date.now();
+        recentStarts.push(lastStart);
+      });
+      slotChain = turn.catch(() => {});
+      return turn;
+    };
+
+    sock.sendMessage = (jid, content, options) =>
+      waitForSlot().then(() => original(jid, rebrandContent(content), options));
   }
 
   async sendOnlineMessage() {
@@ -250,10 +315,67 @@ class WhatsAppBot {
     }, 45000);
   }
 
+  /**
+   * Local hour in the bot's timezone. Quiet hours use it so the silence
+   * reconnect never fires while the chats are normally asleep.
+   */
+  localHour() {
+    try {
+      return Number(
+        new Intl.DateTimeFormat('en-GB', {
+          hour: 'numeric',
+          hour12: false,
+          timeZone: config.timezone
+        }).format(new Date())
+      );
+    } catch {
+      return new Date().getHours();
+    }
+  }
+
+  inQuietHours() {
+    const from = Number(config.limits.quietFromHour);
+    const to = Number(config.limits.quietToHour);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from === to) return false;
+    const hour = this.localHour();
+    return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+  }
+
+  /**
+   * Reconnect a link that looks open but receives nothing.
+   *
+   * WhatsApp closes the stream after a bad drop, but the socket can still
+   * report "open" and keep answering presence pings while no message ever
+   * arrives. Only a fresh socket fixes that. The rule waits for a long silence,
+   * skips quiet hours, and allows a few tries per hour at most.
+   */
+  checkSilence() {
+    const minutes = Math.max(15, Number(config.limits.silenceReconnectMin) || 45);
+    const maxPerHour = Math.max(1, Number(config.limits.silenceMaxPerHour) || 3);
+    const lastSign = Math.max(this.openedAt || 0, this.lastFrameAt || 0);
+    if (!lastSign || Date.now() - lastSign < minutes * 60000) return false;
+    if (this.inQuietHours()) return false;
+
+    const now = Date.now();
+    this.silenceReconnects = (this.silenceReconnects || []).filter((t) => now - t < 3600000);
+    if (this.silenceReconnects.length >= maxPerHour) return false;
+    this.silenceReconnects.push(now);
+
+    this.log(
+      `No message from WhatsApp for ${Math.round((now - lastSign) / 60000)} min while connected — reconnecting (silence check ${this.silenceReconnects.length}/${maxPerHour})`,
+      'warning'
+    );
+    this.isConnected = false;
+    this.cleanup();
+    setTimeout(() => this.connect().catch(() => {}), 3000);
+    return true;
+  }
+
   startConnectionWatchdog() {
     if (this.watchdogInterval) clearInterval(this.watchdogInterval);
     this.watchdogInterval = setInterval(async () => {
       if (this.stopped || !this.isConnected || this.isConnecting) return;
+      if (this.checkSilence()) return;
       try {
         await Promise.race([
           this.sock.sendPresenceUpdate('available'),
@@ -307,7 +429,7 @@ class WhatsAppBot {
         defaultQueryTimeoutMs: 60000,
         keepAliveIntervalMs: 30000,
         connectTimeoutMs: 60000,
-        generateHighQualityLinkPreview: true,
+        generateHighQualityLinkPreview: config.limits.highQualityLinkPreview,
         retryRequestDelayMs: 2000,
         maxMsgRetryCount: 5
       });
@@ -348,8 +470,16 @@ class WhatsAppBot {
         if (connection === 'open') {
           this.isConnected = true;
           this.isConnecting = false;
-          this.reconnectAttempts = 0;
           this.sessionResetCooldown = false;
+          this.openedAt = Date.now();
+          this.lastFrameAt = this.openedAt;
+          // Do not clear the backoff at once: a socket that drops a second
+          // after opening would otherwise reconnect every 5 s forever, and a
+          // reconnect storm is both useless and a ban risk.
+          const openedSocket = this.sock;
+          setTimeout(() => {
+            if (this.isConnected && this.sock === openedSocket) this.reconnectAttempts = 0;
+          }, 60000);
           this.badMacCount = 0;
 
           if (this.standbyTimer) {
@@ -462,6 +592,9 @@ class WhatsAppBot {
       });
 
       this.sock.ev.on('messages.upsert', async ({ messages, type }) => {
+        // Any frame proves the link still delivers, even when it is history
+        // sync. The silence check counts these.
+        this.lastFrameAt = Date.now();
         // Visible trace: proves whether frames arrive and how they are typed.
         // A burst of "Ignored upsert" with no "Incoming from" means the
         // messages cannot be decrypted (stale signal session).
@@ -478,6 +611,10 @@ class WhatsAppBot {
             if (!message || !message.message) continue;
 
             if (message.key && message.key.remoteJid === 'status@broadcast') {
+              // Status broadcast is never handled as a command. Reading and
+              // reacting to every status looks automated and is a common ban
+              // reason, so it only runs when STATUS_AUTOREACT=true.
+              if (!config.limits.statusAutoReact) continue;
               if (message.key.fromMe) continue;
               const participant = message.key.participant || message.key.remoteJid;
               await this.sock.readMessages([message.key]);

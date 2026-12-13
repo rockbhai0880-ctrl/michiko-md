@@ -49,6 +49,33 @@ const config = {
   prefix: env('BOT_PREFIX', '.'),
   mode: env('BOT_MODE', 'public'),
 
+  // ── Safety limits (memory and WhatsApp ban protection) ─────────────────
+  // These do not change any menu command. They only protect the account and
+  // the small server.
+  limits: {
+    // V8 heap cap for the bot process. The free host has 308 MB in total, so
+    // the heap is capped and cleaned early instead of growing until the host
+    // kills the process.
+    nodeHeapMb: Number(env('NODE_HEAP_MB', '180')),
+    // Smallest gap between two outgoing messages (plus a little random jitter)
+    // so the bot never fires a burst that looks automated.
+    sendMinGapMs: Number(env('SEND_MIN_GAP_MS', '700')),
+    // Hard limit of outgoing messages in any 60 s. Extra sends wait their turn.
+    sendMaxPerMinute: Number(env('SEND_MAX_PER_MINUTE', '20')),
+    // Link previews are generated locally; the HQ version costs memory and CPU.
+    highQualityLinkPreview: env('LINK_PREVIEW_HQ', 'false') === 'true',
+    // Reading and reacting to every status looks automated and is a common ban
+    // reason. Off unless you really want it.
+    statusAutoReact: env('STATUS_AUTOREACT', 'false') === 'true',
+    // A socket can stay "open" but stop delivering messages. After this many
+    // minutes with no message at all, the bot reconnects once. Quiet hours
+    // (local time) are skipped, and there is a hard limit per hour.
+    silenceReconnectMin: Number(env('SILENCE_RECONNECT_MIN', '45')),
+    silenceMaxPerHour: Number(env('SILENCE_RECONNECT_MAX', '3')),
+    quietFromHour: Number(env('QUIET_HOURS_FROM', '1')),
+    quietToHour: Number(env('QUIET_HOURS_TO', '6'))
+  },
+
   // ── Pairing, uptime and updates ───────────────────────────────────────
   // How long a pair code stays valid (3 minutes is plenty).
   pairTimeoutMs: Number(env('PAIR_TIMEOUT_MS', '180000')),
