@@ -449,7 +449,12 @@ class WhatsAppBot {
       handleMessage.registerGroupEvents(this.sock);
       this.sock.ev.on('creds.update', saveCreds);
 
-      const alreadyRegistered = !!(authState.creds && authState.creds.registered);
+      // A pair request always starts from clean creds. A half-written
+      // creds.json from a failed attempt reports "registered", and then no code
+      // is ever asked for: the panel says "pair ok" and WhatsApp closes the
+      // socket with 401. So while a pairingNumber is set, never treat the saved
+      // creds as a finished login.
+      const alreadyRegistered = !pairingNumber && !!(authState.creds && authState.creds.registered);
 
       // A pair code is only accepted while its socket is open. Asking too early
       // gives a code WhatsApp rejects with "couldn't link device", so ask once,
@@ -566,10 +571,11 @@ class WhatsAppBot {
             this.stopped = true;
             state.set({
               status: 'closed',
-              lastError: 'Another copy of the bot is using this WhatsApp login — this copy is standing by'
+              lastError:
+                'Another copy is using this WhatsApp login — log out the old Msix MD in WhatsApp → Linked devices, then press Reconnect'
             });
             this.log(
-              'Another copy of this bot is using the same WhatsApp login (code 428). This copy now stands by instead of kicking it; stop the duplicate (on Oracle: sudo systemctl stop msix && sudo systemctl disable msix) then press Reconnect here.',
+              'Another copy of this bot is using the same WhatsApp login (code 428). Stop it, then press Reconnect here. On a phone: WhatsApp → Linked devices → tap the old Msix MD → Log out. Also switch off the old Oracle machine if it is still on.',
               'error'
             );
             this.scheduleStandbyRetry();
@@ -728,6 +734,10 @@ class WhatsAppBot {
       throw new Error('Enter the number with country code, 7–15 digits, no + or spaces.');
     }
     this.cleanup();
+    // Start the pair from clean creds: a leftover half-registered creds.json
+    // makes Baileys skip requestPairingCode, so the user waits for a code that
+    // never comes.
+    clearSessionFiles();
     await new Promise((resolve) => setTimeout(resolve, 300));
     // cleanup() sets stopped; connect() clears it again for this fresh socket.
     await this.connect({ pairingNumber: digitsOnly });
