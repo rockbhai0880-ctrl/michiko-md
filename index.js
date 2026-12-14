@@ -49,6 +49,7 @@ const {
   default: makeWASocket,
   useMultiFileAuthState,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   jidDecode,
   DisconnectReason
@@ -412,7 +413,15 @@ class WhatsAppBot {
 
     try {
       const { state: authState, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
-      const { version } = await fetchLatestBaileysVersion();
+      // The WhatsApp Web build number must match what the server expects. A
+      // stale one makes WhatsApp refuse a pairing code ("could not link the
+      // device"), so prefer the Web version and fall back to Baileys' own.
+      let version;
+      try {
+        version = (await fetchLatestWaWebVersion()).version;
+      } catch {
+        version = (await fetchLatestBaileysVersion()).version;
+      }
 
       state.set({ status: 'connecting', lastError: null });
 
@@ -429,7 +438,9 @@ class WhatsAppBot {
         qrTimeout: config.pairTimeoutMs,
         markOnlineOnConnect: true,
         syncFullHistory: false,
-        browser: ['Ubuntu', 'Edge', '20.0.04'],
+        // WhatsApp rejects a pair code when the browser name is not a
+        // canonical Chrome one (Baileys issues #1761 and #2559).
+        browser: ['Ubuntu', 'Chrome', '20.0.04'],
         defaultQueryTimeoutMs: 60000,
         keepAliveIntervalMs: 30000,
         connectTimeoutMs: 60000,
@@ -752,6 +763,14 @@ class WhatsAppBot {
     if (digitsOnly.length < 7 || digitsOnly.length > 15) {
       throw new Error('Enter the number with country code, 7–15 digits, no + or spaces.');
     }
+    // WhatsApp stops accepting codes for a number after a few quick tries.
+    // Refuse a new one within a minute instead of burning the window further.
+    const now = Date.now();
+    if (this.lastPairRequestAt && now - this.lastPairRequestAt < 60000) {
+      const wait = Math.ceil((60000 - (now - this.lastPairRequestAt)) / 1000);
+      throw new Error(`Wait ${wait}s before asking for another code.`);
+    }
+    this.lastPairRequestAt = now;
     this.cleanup();
     // Start the pair from clean creds: a leftover half-registered creds.json
     // makes Baileys skip requestPairingCode, so the user waits for a code that
