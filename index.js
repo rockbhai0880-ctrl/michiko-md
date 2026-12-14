@@ -559,15 +559,34 @@ class WhatsAppBot {
           const reason = (lastDisconnect && lastDisconnect.error && lastDisconnect.error.message) || 'Unknown';
           this.log(`Connection closed | Code: ${code} | ${reason}`, 'warning');
 
-          // 428 = WhatsApp kicked this socket because the same account opened
-          // another connection with these credentials. Messages then fail to
-          // decrypt, so the bot looks connected but never replies.
-          if (code === 428) {
-            // 428 means another copy is already using these credentials. Two
-            // copies that both reconnect every few seconds keep kicking each
-            // other, so the link is never stable and messages never decrypt.
-            // Stand by instead: the copy that is online keeps the link, and this
-            // one only tries again much later (10 min, doubling, max 60 min).
+          // 428 means only "connection closed". It is not a duplicate login
+          // (that one is 440). During pairing it means the code was never
+          // typed in: WhatsApp ends the pairing socket after a few minutes.
+          if (code === 428 && this.pairingNumber) {
+            this.pairingNumber = null;
+            this.pairCodeRequested = false;
+            this.stopped = true;
+            state.set({
+              status: 'waiting',
+              qr: null,
+              pairCode: null,
+              me: null,
+              lastError:
+                'The pair code was not accepted — tap Get Pairing Code and type the new code within 2 minutes'
+            });
+            this.log(
+              'Pairing window closed (code 428) — the code was not accepted. Tap Get Pairing Code for a new code.',
+              'warning'
+            );
+            this.cleanup();
+            return;
+          }
+
+          // 440 = another connection took over this WhatsApp login. Two copies
+          // that both reconnect every few seconds keep kicking each other, so
+          // this one stands by instead: first retry in 10 min, then doubling to
+          // 60 min. A panel pair/reconnect clears the standby.
+          if (code === 440) {
             this.stopped = true;
             state.set({
               status: 'closed',
@@ -575,7 +594,7 @@ class WhatsAppBot {
                 'Another copy is using this WhatsApp login — log out the old Msix MD in WhatsApp → Linked devices, then press Reconnect'
             });
             this.log(
-              'Another copy of this bot is using the same WhatsApp login (code 428). Stop it, then press Reconnect here. On a phone: WhatsApp → Linked devices → tap the old Msix MD → Log out. Also switch off the old Oracle machine if it is still on.',
+              'Another copy of this bot is using the same WhatsApp login (code 440). Stop it, then press Reconnect here. On a phone: WhatsApp → Linked devices → tap the old Msix MD → Log out.',
               'error'
             );
             this.scheduleStandbyRetry();
