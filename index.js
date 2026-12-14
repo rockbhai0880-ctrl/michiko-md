@@ -156,6 +156,9 @@ class WhatsAppBot {
     this.badMacTimer = null;
     this.sessionResetCooldown = false;
     this.pairingNumber = null;
+    // A pair code is requested once per socket: asking twice makes the first
+    // code dead, and a dead code is what WhatsApp calls "couldn't link device".
+    this.pairCodeRequested = false;
     this.stopped = false;
     this.reconnectTimer = null;
     // Silence tracking: a link that says "open" can still deliver nothing.
@@ -405,6 +408,7 @@ class WhatsAppBot {
       ? String(options.pairingNumber).replace(/[^0-9]/g, '')
       : null;
     this.pairingNumber = pairingNumber;
+    this.pairCodeRequested = false;
 
     try {
       const { state: authState, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
@@ -434,6 +438,10 @@ class WhatsAppBot {
         maxMsgRetryCount: 5
       });
 
+      // Keep the socket of this connect() call. Events from an older socket
+      // must not touch the state of a newer one.
+      const thisSocket = this.sock;
+
       this.sock.decodeJid = this.decodeJid.bind(this);
       this.sock.groupSettings = this.groupSettings;
       this.patchOutgoing(this.sock);
@@ -443,22 +451,42 @@ class WhatsAppBot {
 
       const alreadyRegistered = !!(authState.creds && authState.creds.registered);
 
-      if (!alreadyRegistered && pairingNumber) {
+      // A pair code is only accepted while its socket is open. Asking too early
+      // gives a code WhatsApp rejects with "couldn't link device", so ask once,
+      // at the moment WhatsApp says this socket is ready to pair.
+      const requestPairCode = async () => {
+        if (!pairingNumber || this.pairCodeRequested || this.sock !== thisSocket) return;
+        this.pairCodeRequested = true;
         this.log(`Requesting pairing code for ${pairingNumber}...`, 'info');
-        await new Promise((resolve) => setTimeout(resolve, 3000));
         try {
           const code = await this.sock.requestPairingCode(pairingNumber);
           state.set({ status: 'pairing', pairCode: code, pairPhone: pairingNumber, qr: null });
-          this.log(`Pairing code ready: ${code}`, 'success');
+          this.log(
+            `Pairing code ready: ${code} — enter it now in WhatsApp → Linked devices → Link with phone number`,
+            'success'
+          );
         } catch (error) {
           this.log(`Pairing code error: ${error.message}`, 'error');
-          state.set({ status: 'error', lastError: error.message });
-          this.isConnecting = false;
-          throw error;
+          state.set({ status: 'error', lastError: `Could not get a code: ${error.message}` });
+          this.cleanup();
         }
+      };
+
+      if (!alreadyRegistered && pairingNumber) {
+        // The first QR push means WhatsApp is ready for this socket. Waiting for
+        // it replaces the fixed 3 s delay that asked too early on a slow host.
+        const waitForReady = (update) => {
+          if (update && update.qr) requestPairCode();
+        };
+        this.sock.ev.on('connection.update', waitForReady);
+        // Safety net: if no QR push arrives, ask anyway after a moment.
+        const askAnyway = setTimeout(() => requestPairCode(), 12000);
+        if (askAnyway.unref) askAnyway.unref();
       }
 
       this.sock.ev.on('connection.update', async (update) => {
+        // Ignore events from a socket that a newer connect() has replaced.
+        if (this.sock !== thisSocket) return;
         const { connection, lastDisconnect, qr } = update;
 
         // Ignore QR pushes while a pair code is in flight — otherwise a late
@@ -578,9 +606,27 @@ class WhatsAppBot {
             return;
           }
 
+          // The code lives and dies with its socket. When the socket closes
+          // first, drop the code: the panel must never show a dead code, because
+          // entering one is exactly what gives "couldn't link device".
+          if (this.pairingNumber) {
+            this.pairingNumber = null;
+            this.pairCodeRequested = false;
+            this.stopped = true;
+            state.set({
+              status: 'waiting',
+              qr: null,
+              pairCode: null,
+              me: null,
+              lastError: 'Pairing code expired — tap Get Pairing Code for a new one'
+            });
+            this.log('Pairing code expired — request a new code from the panel.', 'warning');
+            return;
+          }
+
           // A close that came from our own cleanup() (unlink, re-pair) is not
           // a failure: don't schedule a reconnect that would fight the new socket.
-          if (this.stopped || this.pairingNumber) return;
+          if (this.stopped) return;
 
           const delay = Math.min((this.reconnectAttempts + 1) * 5000, 120000);
           this.reconnectAttempts++;
@@ -675,7 +721,9 @@ class WhatsAppBot {
 
   /** Called from the panel: request a pair code for a phone number. */
   async pairWithNumber(phone) {
-    const digitsOnly = String(phone || '').replace(/[^0-9]/g, '');
+    // Strip a leading zero: a local 0611… number never pairs, and WhatsApp
+    // answers "couldn't link device" instead of naming the real problem.
+    const digitsOnly = String(phone || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
     if (digitsOnly.length < 7 || digitsOnly.length > 15) {
       throw new Error('Enter the number with country code, 7–15 digits, no + or spaces.');
     }
