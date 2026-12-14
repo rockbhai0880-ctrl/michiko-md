@@ -24,7 +24,9 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const ROOT = path.join(__dirname, '..');
 // Keep the total request count low: the hosting plan has a daily allowance and
 // a 5 s poll from both the bot and this process used all of it.
-const SYNC_MS = 15000;
+// 30 s, not 15 s: with the bot agent and the open panel page, 15 s came close
+// to the free 20,000 requests a day. Start/stop is still quick enough.
+const SYNC_MS = 30000;
 const BACKOFF_START_MS = 3000;
 const BACKOFF_MAX_MS = 60000;
 const HEALTHY_MS = 60000;

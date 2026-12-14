@@ -826,7 +826,9 @@
           }
         };
         tick();
-        liveTimer = setInterval(tick, 15000);
+        // Each tick costs two requests. 30 s keeps a full day at about 5,700
+        // requests, so the free daily allowance is not used up again.
+        liveTimer = setInterval(tick, 30000);
       }
 
       async function boot() {

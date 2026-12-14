@@ -20,8 +20,9 @@ const state = require('./state');
 
 // The hosting plan counts every request. A 5 s push from the bot and from the
 // supervisor used 34,000 requests a day and used up the whole allowance, which
-// returns HTTP 429 and blinds the panel. 15 s costs a quarter of that and still
-// keeps the buttons responsive.
+// returns HTTP 429 and blinds the panel. The bot pushes every 15 s (5,760 a day),
+// the supervisor every 30 s and the panel page every 30 s. Together that stays
+// near 14,400 a day, well under the 20,000 limit.
 const SYNC_MS = 15000;
 const HEARTBEAT_MS = 60000;
 const MAX_LOGS_PER_SYNC = 100;
